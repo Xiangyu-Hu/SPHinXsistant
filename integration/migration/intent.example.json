@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "identity": {
+    "repository": "Xiangyu-Hu/SPHinXsistant",
+    "repository_id": 1375879845,
+    "owner_id": 37415154,
+    "default_branch": "main",
+    "visibility": "public"
+  },
+  "configure_writer": false,
+  "writer_secret_required": false,
+  "variables": {},
+  "review_existing_variables": [],
+  "writer": {},
+  "authority_packet": null
+}

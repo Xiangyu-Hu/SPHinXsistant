@@ -1,0 +1,150 @@
+{
+  "chunker_revision": "fb70922076c773d1865176329a03f67ff893fd90",
+  "chunker_version": "4.0.0",
+  "license_sha256": "7e5a743c30a563fa808a3639c7c65ddf86d7e9638045b8d1164f8417bd41ad9f",
+  "copyright": "Copyright (c) 2024 Consiliency",
+  "declared_license": "MIT",
+  "exact_source_pack_preserves_license": true,
+  "installed_wheel_preserves_license": true,
+  "parser_wheels": [
+    {
+      "name": "tree-sitter",
+      "version": "0.25.2",
+      "wheel": "tree_sitter-0.25.2-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "wheel_sha256": "dd12d80d91d4114ca097626eb82714618dcdfacd6a5e0955216c6485c350ef99",
+      "declared_license": null,
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "notices": [
+        {
+          "member": "tree_sitter-0.25.2.dist-info/licenses/LICENSE",
+          "sha256": "1af0790543fffac99dd3bd290bf83ca963f4f8029065eb6f35638f4df863ae8e",
+          "retained_path": "integration/migration/notices/tree-sitter/tree_sitter-0.25.2.dist-info/licenses/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "tree-sitter-c-sharp",
+      "version": "0.23.5",
+      "wheel": "tree_sitter_c_sharp-0.23.5-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "wheel_sha256": "3ea38fb095d85d360dc5a0bec2fa605e496228876f798c9e089d5f0e72bcef46",
+      "declared_license": "MIT",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "notices": [
+        {
+          "member": "tree_sitter_c_sharp-0.23.5.dist-info/licenses/LICENSE",
+          "sha256": "778fb7d63b8c1844da315648c02f325c4713a6f4a5d19644fd413421422776d3",
+          "retained_path": "integration/migration/notices/tree-sitter-c-sharp/tree_sitter_c_sharp-0.23.5.dist-info/licenses/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "tree-sitter-embedded-template",
+      "version": "0.25.0",
+      "wheel": "tree_sitter_embedded_template-0.25.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "wheel_sha256": "025f7ca84218dcd8455efc901bdbcc2689fb694f3a636c0448e322a23d4bc96b",
+      "declared_license": "MIT",
+      "license_classifiers": [],
+      "notices": [
+        {
+          "member": "tree_sitter_embedded_template-0.25.0.dist-info/licenses/LICENSE",
+          "sha256": "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
+          "retained_path": "integration/migration/notices/tree-sitter-embedded-template/tree_sitter_embedded_template-0.25.0.dist-info/licenses/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "tree-sitter-language-pack",
+      "version": "0.9.0",
+      "wheel": "tree_sitter_language_pack-0.9.0-cp39-abi3-manylinux2014_aarch64.whl",
+      "wheel_sha256": "2f1db4abded09ba0cb7a2358b4f3a2937fe9bfd4fdd4b4ad9e89a0c283e1329f",
+      "declared_license": "MIT OR Apache-2.0",
+      "license_classifiers": [],
+      "notices": [
+        {
+          "member": "tree_sitter_language_pack-0.9.0.dist-info/licenses/LICENSE",
+          "sha256": "33075c290734963157c46d9ed31e74b5983c2812b3399a967150859cf3e04c3c",
+          "retained_path": "integration/migration/notices/tree-sitter-language-pack/tree_sitter_language_pack-0.9.0.dist-info/licenses/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "tree-sitter-yaml",
+      "version": "0.7.2",
+      "wheel": "tree_sitter_yaml-0.7.2-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+      "wheel_sha256": "88636d19d0654fd24f4f242eaaafa90f6f5ebdba8a62e4b32d251ed156c51a2a",
+      "declared_license": "MIT",
+      "license_classifiers": [],
+      "notices": [
+        {
+          "member": "tree_sitter_yaml-0.7.2.dist-info/licenses/LICENSE",
+          "sha256": "2d181298822a124f6d106118dcc69c8d4d26ac668559be29682c452e712b0947",
+          "retained_path": "integration/migration/notices/tree-sitter-yaml/tree_sitter_yaml-0.7.2.dist-info/licenses/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "treesitter-chunker",
+      "version": "4.0.0",
+      "wheel": "treesitter_chunker-4.0.0-py3-none-any.whl",
+      "wheel_sha256": "a7625179e88dbdc87e002243a3257c3eb93cc117ea5af13403ec27409c195064",
+      "declared_license": "MIT",
+      "license_classifiers": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "notices": [
+        {
+          "member": "treesitter_chunker-4.0.0.dist-info/licenses/LICENSE",
+          "sha256": "7e5a743c30a563fa808a3639c7c65ddf86d7e9638045b8d1164f8417bd41ad9f",
+          "retained_path": "integration/migration/notices/treesitter-chunker/treesitter_chunker-4.0.0.dist-info/licenses/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "unicodedata2",
+      "version": "16.0.0",
+      "wheel": "unicodedata2-16.0.0-cp312-cp312-linux_aarch64.whl",
+      "wheel_sha256": "b4eadc0336952f3af5fe39b458453362c91a5aa92e8a8992dfaa4bd6b97f0d1e",
+      "declared_license": "Apache License 2.0",
+      "license_classifiers": [],
+      "notices": [
+        {
+          "member": "unicodedata2-16.0.0.dist-info/licenses/LICENSE",
+          "sha256": "cb5e8e7e5f4a3988e1063c142c60dc2df75605f4c46515e776e3aca6df976e14",
+          "retained_path": "integration/migration/notices/unicodedata2/unicodedata2-16.0.0.dist-info/licenses/LICENSE"
+        }
+      ]
+    }
+  ],
+  "immutable_parent_assets": {
+    "root.tar.gz": "eccea7dbf5d51f4eff97c45e8fbe781a54ae7c4b6e582999e1a81c4c3a6e9b5c",
+    "root-rows.json": "eecd520a498e95299ce9a8287bbfc83afa1a2829331ec690eccd559ebfcea6c3",
+    "root-notices.zip": "d05bb4049c5baa7aab766478b4efd9c967319eeb599397ff5e45defbcf73cfdd"
+  },
+  "parent_notice_members": {
+    "DELIVERY.md": "cbb1e6b55a71a7381f32ecf0dbdc145a2afc17ec188a26a11c985d4998d1c2b3",
+    "README.txt": "57ccb732e5413bcf6c88868d44a8e62dcfb7adcb11022edd984d8641168e97c7",
+    "SHA256SUMS": "c05c45fdb9533f1f8b72536af4407541b531bff8a4481e9d0d474e4a7ea6b536",
+    "licenses/Apache-2.0-SPHinXsys.txt": "a58a31e19f0df71ea68e78cedb67f309822717f1aa59e898ff0489c0184edd45",
+    "licenses/ISC-Mapbox-earcut-matching-revision.txt": "828f2aed51b6526881a236758ec9b08cd69928fbfc70346d9d44a0b3a3444fe1",
+    "licenses/MIT-SPHinXsim.txt": "69e91f0babc5a2b21fc484a3c868d7f94890cc1cb7515b3edf80e73dfbcc0e14",
+    "licenses/Polar-decomposition-MIT-source-notice.txt": "6095ad6860a9f66de67c4dbdedede8baa910932274e695c273a67f6f6dc4f369",
+    "licenses/TinyXML-2-source-notice.txt": "23ff2801082e675e2ecca91dfcac91b0edd972ce7613ae8a8c6a82fcf6ebe756",
+    "licenses/TriangleMeshDistance-MIT-source-notice.txt": "9dda21e976a872616ff51f6abeb16fea3407534d0bf21221bfcbef6b0fae358b",
+    "licenses/stl-reader-BSD-source-notice.txt": "eabf59116857c496cd99aa7f0f6fba0d2390362fcc089ede3bc453be69c6ce23",
+    "source-and-license-mapping.json": "d6ecae34b350ce1976c68e1c603623e2418415803ff35111e46b6f718a315e2c"
+  },
+  "scope": "Focused exact source and seven parser/chunker/Unicode distribution notices; no full-wheelhouse legal clearance claimed",
+  "public_source_redistribution": "PERMITTED under retained MIT conditions",
+  "wheelhouse_public_redistribution": "NOT INCLUDED in public candidate; compiled grammar-by-grammar upstream license completeness is not established by the pack-level notice alone",
+  "frozen_sources_or_runtime_modified": false,
+  "additional_Apache_2_0_text": {
+    "retained_path": "integration/migration/notices/Apache-2.0.txt",
+    "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "source_wheel": "packaging-26.3-py3-none-any.whl",
+    "source_member": "packaging-26.3.dist-info/licenses/LICENSE.APACHE"
+  }
+}

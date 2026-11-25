@@ -14,9 +14,12 @@ import subprocess
 import tempfile
 from typing import Any
 
+from src.user_testing_origin import DEMO_ORIGIN, USER_TESTING_ORIGIN, excluded_from_normal_review, runtime_is_demo
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_USER_TESTING_ROOT = PROJECT_ROOT / "data" / "user_testing"
+DEFAULT_DEMO_TESTING_ROOT = PROJECT_ROOT / "development" / "runtime" / "demo_sessions"
 PROMPT_VERSION = "grounded_answer_v1"
 DEFAULT_TESTER_ID = "local_tester"
 FEEDBACK_CATEGORIES = frozenset(
@@ -81,11 +84,13 @@ def _evidence_metadata(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _validate_session_file(session_file: Path, user_testing_root: Path) -> Path:
     root = user_testing_root.resolve()
     candidate = session_file.resolve()
-    try:
-        candidate.relative_to(root)
-    except ValueError as error:
-        raise FeedbackPersistenceError("The interaction session is not available for feedback.") from error
-    return candidate
+    allowed_roots = [root]
+    if root == DEFAULT_USER_TESTING_ROOT.resolve():
+        allowed_roots.append(DEFAULT_DEMO_TESTING_ROOT.resolve())
+    for allowed in allowed_roots:
+        if candidate.is_relative_to(allowed):
+            return candidate
+    raise FeedbackPersistenceError("The interaction session is not available for feedback.")
 
 
 @contextmanager
@@ -219,17 +224,29 @@ def append_successful_interaction(
     model: str | None,
     base_url: str | None,
     top_k: int,
+    corpus_revisions: dict[str, str] | None = None,
+    demonstration: bool | None = None,
+    demo_testing_root: Path | None = None,
     user_testing_root: Path = DEFAULT_USER_TESTING_ROOT,
 ) -> tuple[dict[str, Any], Path, dict[str, Any]]:
     """Append one successful interaction and return updated session state."""
+    demonstration = runtime_is_demo() if demonstration is None else demonstration
+    origin = DEMO_ORIGIN if demonstration else USER_TESTING_ORIGIN
+    storage_root = (demo_testing_root or DEFAULT_DEMO_TESTING_ROOT) if demonstration else user_testing_root
+    if demonstration and any(Path(storage_root).resolve().is_relative_to(Path(root).resolve())
+                             for root in (DEFAULT_USER_TESTING_ROOT, user_testing_root)):
+        raise ValueError("Demonstration storage cannot be inside ordinary user-testing storage.")
     safe_tester_id = sanitize_tester_id(tester_id)
-    if session_state and session_state.get("tester_id") == safe_tester_id:
+    if (session_state and session_state.get("tester_id") == safe_tester_id
+            and session_state.get("session_origin", USER_TESTING_ORIGIN) == origin
+            and (demonstration or not excluded_from_normal_review(session_state))):
         active_session = dict(session_state)
     else:
         active_session = {
             "tester_id": safe_tester_id,
             "session_id": _new_session_id(),
             "sequence": 0,
+            "session_origin": origin,
         }
 
     sequence = int(active_session.get("sequence", 0)) + 1
@@ -237,6 +254,7 @@ def append_successful_interaction(
     interaction_id = f"{safe_tester_id}_{session_id}_{sequence:04d}"
     record = {
         "interaction_id": interaction_id,
+        "session_origin": origin,
         "session_id": session_id,
         "tester_id": safe_tester_id,
         "timestamp": _timestamp(),
@@ -257,11 +275,15 @@ def append_successful_interaction(
         "feedback_comment": None,
         "suggested_correction": None,
         "review_status": "unreviewed",
-        "sphinxsys_commit": _repository_head(PROJECT_ROOT / "repos" / "SPHinXsys"),
-        "sphinxsim_commit": _repository_head(PROJECT_ROOT / "repos" / "SPHinXsim"),
+        "sphinxsys_commit": (corpus_revisions.get("SPHinXsys") if corpus_revisions is not None
+                             else _repository_head(PROJECT_ROOT / "repos" / "SPHinXsys")),
+        "sphinxsim_commit": (corpus_revisions.get("SPHinXsim") if corpus_revisions is not None
+                             else _repository_head(PROJECT_ROOT / "repos" / "SPHinXsim")),
     }
 
-    session_file = user_testing_root / safe_tester_id / f"{session_id}.jsonl"
+    session_file = storage_root / safe_tester_id / f"{session_id}.jsonl"
+    if demonstration and not session_file.resolve().is_relative_to(Path(storage_root).resolve()):
+        raise ValueError("Demonstration session escaped isolated storage.")
     session_file.parent.mkdir(parents=True, exist_ok=True)
     with _session_lock(session_file):
         with session_file.open("a", encoding="utf-8") as handle:

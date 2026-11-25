@@ -1,0 +1,12 @@
+{
+  "immutable_parent_scanned_without_repack": true,
+  "internal_home_path_members": [
+    "approval-evidence/benchmark.json",
+    "execution.json"
+  ],
+  "credential_pattern_members": [],
+  "forbidden_raw_record_or_secret_paths": [],
+  "status": "REVIEW_REQUIRED",
+  "scope": "Bounded local path/pattern check; preserves original hashes, does not replace provenance/license checks",
+  "handling": "Immutable original Parent retained privately and excluded from public package; original bytes unchanged. Public Corpus, rows and notices remain deliverable with their required provenance."
+}

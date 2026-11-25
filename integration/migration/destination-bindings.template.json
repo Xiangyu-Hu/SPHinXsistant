@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "purpose": "PREPARATION_TEMPLATE_NOT_AUTHORITY",
+  "destination_expectations_revalidate": {
+    "repository": "Xiangyu-Hu/SPHinXsistant",
+    "repository_id": 1375879845,
+    "owner_id": 37415154,
+    "default_branch": "main",
+    "visibility": "public"
+  },
+  "identities": {
+    "accepted_application_origin": "3af7dd13b7e2d5d9ad3ae5eb1748e4ff2f4bc140",
+    "frozen_ci_execution": "90600b5f0e9809397d3a6c0d98eff180c2d16cfd",
+    "deployment_origin": "b85afc67d8532c812503777895b3f1b499205714",
+    "expert_origin": "f7c21cc2997f1450894154fef6de97014107d2d9",
+    "chunker": "fb70922076c773d1865176329a03f67ff893fd90",
+    "destination_successor_ci_revision": null,
+    "destination_application_revision": null
+  },
+  "corpus": {
+    "sha256": "280c1577e2821584e72219324513a7e290b53b0022f913f71545a3d40d45fe83",
+    "SPHinXsys": "64d6069f7469c4171f7807e7e3118a6d7dee06a5",
+    "SPHinXsim": "c4a98ca45496c5d617379f7c08d5053d49d6e20b"
+  },
+  "observe_before_binding": {
+    "destination_head": null,
+    "writer_app_id": null,
+    "writer_installation_id": null,
+    "audit_environment_id": null,
+    "automatic_environment_id": null,
+    "history_ruleset_id": null,
+    "writer_ruleset_id": null,
+    "source_ruleset_id": null,
+    "workflow_ids_and_revisions": null,
+    "validated_destination_asset_locators": null,
+    "derived_ref_genesis": null,
+    "governance_observation": null,
+    "policy_renewal": null,
+    "owner_approval_records": null,
+    "hosted_evidence": null
+  },
+  "automatic_execution_switches": "false until individual genuine hosted acceptance",
+  "authorization": "NOT_GRANTED_BY_THIS_TEMPLATE"
+}

@@ -17,6 +17,9 @@ from typing import Any, Iterable
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.user_testing_origin import excluded_from_normal_review  # noqa: E402
+
 USER_TESTING_ROOT = PROJECT_ROOT / "data" / "user_testing"
 EXPORTS_DIRNAME = "markdown_exports"
 EXCLUDED_BATCH_DIRECTORIES = frozenset({"review_batches", EXPORTS_DIRNAME})
@@ -47,6 +50,10 @@ CATEGORY_ORDER = tuple(CATEGORY_LABELS)
 
 class ExportError(ValueError):
     """A controlled export failure that leaves source session JSONL unchanged."""
+
+
+class SyntheticSessionExportError(ExportError):
+    """Explicit or mixed demonstration sessions cannot become normal reports."""
 
 
 @dataclass(frozen=True)
@@ -108,6 +115,8 @@ def load_session(path_value: str | Path, *, user_testing_root: Path = USER_TESTI
             raise ExportError(f"{session_path}:{line_number}: invalid JSON.") from error
         if not isinstance(record, dict):
             raise ExportError(f"{session_path}:{line_number}: JSONL value must be an object.")
+        if excluded_from_normal_review(record):
+            raise SyntheticSessionExportError("Synthetic demonstration sessions cannot be exported as normal review material.")
         missing = [field for field in REQUIRED_FIELDS if field not in record]
         if missing:
             raise ExportError(f"{session_path}:{line_number}: missing required field(s): {', '.join(missing)}.")
@@ -264,6 +273,8 @@ def _interaction_lines(sequence: int, record: dict[str, Any], *, needs_review: b
 
 def render_session_markdown(session: SessionData) -> str:
     """Render a deterministic, derived report for one already-validated session."""
+    if any(excluded_from_normal_review(record) for record in session.records):
+        raise SyntheticSessionExportError("Synthetic demonstration sessions cannot be exported as normal review material.")
     buckets: dict[str, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     for sequence, record in enumerate(session.records, start=1):
         buckets[_rating_bucket(record)].append((sequence, record))
@@ -349,7 +360,9 @@ def discover_sessions_for_input_dir(path_value: str | Path, *, user_testing_root
         raise ExportError("Input directory must be under data/user_testing/.") from error
     if not directory.is_dir() or len(relative.parts) != 1 or relative.parts[0] in EXCLUDED_BATCH_DIRECTORIES:
         raise ExportError("Input directory must be one tester directory under data/user_testing/.")
-    return sorted(path for path in directory.glob("session_*.jsonl") if path.is_file() and not path.is_symlink())
+    return _normal_session_paths(
+        sorted(path for path in directory.glob("session_*.jsonl") if path.is_file() and not path.is_symlink()),
+        user_testing_root)
 
 
 def discover_all_sessions(*, user_testing_root: Path = USER_TESTING_ROOT) -> tuple[list[Path], list[str]]:
@@ -365,7 +378,18 @@ def discover_all_sessions(*, user_testing_root: Path = USER_TESTING_ROOT) -> tup
             excluded.append(tester_id)
             continue
         sessions.extend(sorted(path for path in tester_directory.glob("session_*.jsonl") if path.is_file() and not path.is_symlink()))
-    return sessions, excluded
+    return _normal_session_paths(sessions, user_testing_root), excluded
+
+
+def _normal_session_paths(paths: Iterable[Path], user_testing_root: Path) -> list[Path]:
+    normal = []
+    for path in paths:
+        try:
+            load_session(path, user_testing_root=user_testing_root)
+        except SyntheticSessionExportError:
+            continue
+        normal.append(path)
+    return normal
 
 
 def export_batch(paths: Iterable[Path], *, user_testing_root: Path = USER_TESTING_ROOT) -> list[Path]:

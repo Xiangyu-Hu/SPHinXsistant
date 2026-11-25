@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 
 from openai import APIConnectionError, APIStatusError, AuthenticationError, OpenAI
 
+from src.expert_grounded_skill import ExpertGroundedAnsweringSkill, EXPERT_INSTRUCTIONS
 from src.retrieval_v1 import RetrievalV1, SearchResult, content_preview
 
 
@@ -176,6 +177,8 @@ class GroundedAnswerV1:
 
     def __init__(self, corpus_path: Path):
         self.retriever = RetrievalV1(corpus_path)
+        self.expert_skill = ExpertGroundedAnsweringSkill.from_environment(
+            self.retriever.records, corpus_path)
 
     def answer(
         self,
@@ -188,8 +191,21 @@ class GroundedAnswerV1:
         results = self.retriever.search(query, top_k)
         evidence, sources = format_evidence(results)
         grounded_prompt = f"Question:\n{query}\n\nRepository evidence:\n{evidence}"
+        try:
+            expert = self.expert_skill.evaluate(query)
+        except Exception:
+            # Isolate only Skill failures; retrieval and synthesis keep their own errors.
+            expert = {"context": "", "audit": {
+                "enabled": self.expert_skill.enabled, "invoked": True, "matched": False,
+                "expert_id": None, "matching": "error", "applicability": "unverifiable",
+                "context_used": False, "reason": "skill_failure"}}
+        if expert["context"] and results:
+            grounded_prompt += "\n\nExpert reference data (JSON):\n" + expert["context"]
+        elif not results:
+            expert["audit"].update(context_used=False, reason="no_repository_retrieval")
+        print("Expert skill: " + json.dumps(expert["audit"], sort_keys=True), flush=True)
         messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": SYSTEM_PROMPT + (EXPERT_INSTRUCTIONS if expert["audit"]["context_used"] else "")},
             {"role": "user", "content": grounded_prompt},
         ]
         query_fingerprint = hashlib.sha256(query.encode("utf-8")).hexdigest()[:12]
@@ -204,6 +220,7 @@ class GroundedAnswerV1:
             flush=True,
         )
         base_result: dict[str, Any] = {
+            "expert_skill": expert["audit"],
             "query": query,
             "answer": None,
             "model": model_override or os.environ.get("LLM_MODEL"),

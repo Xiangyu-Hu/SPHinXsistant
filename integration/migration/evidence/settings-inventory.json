@@ -1,0 +1,518 @@
+{
+  "variables": [
+    {
+      "name": "AUTOMATIC_LIFECYCLE_ENABLED",
+      "classification": "required_setup_disabled_switch",
+      "initial_value": "false",
+      "generation": "literal string false",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 202
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 276
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 334
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 382
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 395
+        }
+      ]
+    },
+    {
+      "name": "AUTOMATIC_LIFECYCLE_POLICY_PATH",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "tracked policy path/file-byte SHA-256",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_POLICY_PATH",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 203
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_POLICY_PATH",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 277
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_POLICY_PATH",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 396
+        }
+      ]
+    },
+    {
+      "name": "AUTOMATIC_LIFECYCLE_POLICY_SHA256",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "tracked policy path/file-byte SHA-256",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_POLICY_SHA256",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 204
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_POLICY_SHA256",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 278
+        },
+        {
+          "kind": "vars",
+          "name": "AUTOMATIC_LIFECYCLE_POLICY_SHA256",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 397
+        }
+      ]
+    },
+    {
+      "name": "CONTINUOUS_BUILD_DEPLOYMENT_JSON",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 200
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 272
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 344
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 393
+        }
+      ]
+    },
+    {
+      "name": "CONTINUOUS_BUILD_DEPLOYMENT_SHA256",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 201
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 273
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 345
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_BUILD_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 394
+        }
+      ]
+    },
+    {
+      "name": "CONTINUOUS_CONSTRUCTION_ENABLED",
+      "classification": "required_setup_disabled_switch",
+      "initial_value": "false",
+      "generation": "literal string false",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_CONSTRUCTION_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 256
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_CONSTRUCTION_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 274
+        }
+      ]
+    },
+    {
+      "name": "CONTINUOUS_PUBLICATION_ENABLED",
+      "classification": "required_setup_disabled_switch",
+      "initial_value": "false",
+      "generation": "literal string false",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_PUBLICATION_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 256
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_PUBLICATION_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 275
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_PUBLICATION_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 334
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_PUBLICATION_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 346
+        },
+        {
+          "kind": "vars",
+          "name": "CONTINUOUS_PUBLICATION_ENABLED",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 382
+        }
+      ]
+    },
+    {
+      "name": "HISTORICAL_ARCHIVE_DEPLOYMENT_JSON",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "HISTORICAL_ARCHIVE_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/ci_v2_historical_archive.yml",
+          "line": 29
+        }
+      ]
+    },
+    {
+      "name": "HISTORICAL_ARCHIVE_DEPLOYMENT_SHA256",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "HISTORICAL_ARCHIVE_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/ci_v2_historical_archive.yml",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "name": "OWNER_REGISTRATION_DEPLOYMENT_JSON",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "OWNER_REGISTRATION_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/ci_v2_owner_registration.yml",
+          "line": 49
+        }
+      ]
+    },
+    {
+      "name": "OWNER_REGISTRATION_DEPLOYMENT_SHA256",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "OWNER_REGISTRATION_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/ci_v2_owner_registration.yml",
+          "line": 50
+        }
+      ]
+    },
+    {
+      "name": "PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_JSON",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 58
+        },
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_JSON",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 135
+        }
+      ]
+    },
+    {
+      "name": "PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_SHA256",
+      "classification": "conditional_on_selected_existing_workflow",
+      "initial_value": null,
+      "generation": "reviewed exact UTF-8 deployment JSON bytes and SHA-256 including original final newline",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 59
+        },
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_SHA256",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 136
+        }
+      ]
+    },
+    {
+      "name": "PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED",
+      "classification": "required_setup_disabled_switch",
+      "initial_value": "false",
+      "generation": "literal string false",
+      "consumers": [
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 94
+        },
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 101
+        },
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 119
+        },
+        {
+          "kind": "vars",
+          "name": "PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 134
+        }
+      ]
+    }
+  ],
+  "secrets": [
+    {
+      "name": "CI_V2_AUDIT_APP_PRIVATE_KEY",
+      "classification": "conditional_existing_writer_private_key",
+      "consumers": [
+        {
+          "kind": "secrets",
+          "name": "CI_V2_AUDIT_APP_PRIVATE_KEY",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 159
+        },
+        {
+          "kind": "secrets",
+          "name": "CI_V2_AUDIT_APP_PRIVATE_KEY",
+          "consumer": ".github/workflows/ci_v2_writer_credentials.yml",
+          "line": 45
+        },
+        {
+          "kind": "secrets",
+          "name": "CI_V2_AUDIT_APP_PRIVATE_KEY",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 426
+        }
+      ]
+    },
+    {
+      "name": "GITHUB_TOKEN",
+      "classification": "built_in; never manually provision",
+      "consumers": [
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_historical_archive.yml",
+          "line": 43
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_manual_research.yml",
+          "line": 109
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_manual_research.yml",
+          "line": 170
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_manual_research.yml",
+          "line": 178
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_owner_registration.yml",
+          "line": 90
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_owner_registration.yml",
+          "line": 91
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 96
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 97
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 103
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 104
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 152
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 167
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 173
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/ci_v2_parent_authority_transition.yml",
+          "line": 174
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 171
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 220
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 234
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 295
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 310
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 311
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 367
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 419
+        },
+        {
+          "kind": "secrets",
+          "name": "GITHUB_TOKEN",
+          "consumer": ".github/workflows/upstream_refresh.yml",
+          "line": 434
+        }
+      ]
+    }
+  ],
+  "not_workflow_secrets": [
+    "LLM_API_KEY",
+    "GITHUB_READ_TOKEN"
+  ]
+}

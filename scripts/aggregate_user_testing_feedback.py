@@ -16,6 +16,9 @@ from typing import Any
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.user_testing_origin import excluded_from_normal_review  # noqa: E402
+
 USER_TESTING_ROOT = PROJECT_ROOT / "data" / "user_testing"
 REVIEW_BATCHES_DIRNAME = "review_batches"
 REQUIRED_FIELDS = (
@@ -27,6 +30,7 @@ REQUIRED_FIELDS = (
 )
 OUTPUT_FIELDS = (
     "interaction_id",
+    "session_origin",
     "session_id",
     "tester_id",
     "timestamp",
@@ -94,6 +98,8 @@ def load_interactions(user_testing_root: Path) -> tuple[list[tuple[dict[str, Any
             except json.JSONDecodeError as error:
                 raise AggregationError(f"{session_file}:{line_number}: invalid JSON.") from error
             record = _validate_record(decoded, session_file, line_number)
+            if excluded_from_normal_review(record):
+                continue
             interaction_id = record["interaction_id"]
             if interaction_id in interaction_sources:
                 raise AggregationError(
@@ -106,6 +112,8 @@ def load_interactions(user_testing_root: Path) -> tuple[list[tuple[dict[str, Any
 
 
 def _requires_review(record: dict[str, Any], only_unreviewed: bool) -> bool:
+    if excluded_from_normal_review(record):
+        return False
     correction = record.get("suggested_correction")
     selected = record.get("rating") == "needs_review" or (
         isinstance(correction, str) and bool(correction.strip())

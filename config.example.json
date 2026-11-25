@@ -1,0 +1,28 @@
+{
+  "ci_checkout": "/srv/sphinxsistant/ci",
+  "deployment_file": "/srv/sphinxsistant/private-config/reviewed-deployment.json",
+  "deployment_sha256": null,
+  "policy_path": null,
+  "policy_sha256": null,
+  "selector_python": "/srv/sphinxsistant/runtime/bin/python",
+  "app_checkout": "/srv/sphinxsistant/app",
+  "app_python": "/srv/sphinxsistant/runtime/bin/python",
+  "state_root": "/srv/sphinxsistant/state",
+  "storage_root": "/srv/sphinxsistant/corpora",
+  "bind": "127.0.0.1",
+  "port": 17861,
+  "health_port": 17862,
+  "execution_enabled": false,
+  "automatic_updates_enabled": false,
+  "allow_initial_parent_start": false,
+  "queries": [
+    {
+      "query": "What should I do if cl is not found when building SPHinXsim on Windows?",
+      "expected_source_path": "repos/SPHinXsim/docs/installation-windows.md"
+    }
+  ],
+  "expert": {
+    "enabled": false,
+    "qa_path": null
+  }
+}

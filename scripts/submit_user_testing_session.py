@@ -14,6 +14,9 @@ from typing import Any, Sequence
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.user_testing_origin import excluded_from_normal_review  # noqa: E402
+
 USER_TESTING_RELATIVE = Path("data") / "user_testing"
 REQUIRED_FIELDS = (
     "interaction_id",
@@ -139,6 +142,8 @@ def validate_session(session_argument: str | Path, *, project_root: Path = PROJE
             raise SubmissionError(f"Session JSONL is invalid at line {line_number}.") from error
         if not isinstance(record, dict):
             raise SubmissionError(f"Session JSONL line {line_number} must be a JSON object.")
+        if excluded_from_normal_review(record):
+            raise SubmissionError("Synthetic demonstration sessions cannot be submitted.")
         missing = [field for field in REQUIRED_FIELDS if field not in record]
         if missing:
             raise SubmissionError(f"Session JSONL line {line_number} is missing required fields.")

@@ -1,0 +1,163 @@
+{
+  "target_expectations_not_live_observations": {
+    "repository": "Xiangyu-Hu/SPHinXsistant",
+    "repository_id": 1375879845,
+    "owner_id": 37415154,
+    "default_branch": "main",
+    "visibility": "public"
+  },
+  "consumer_map": [
+    {
+      "path": "g2deploy/selector.py",
+      "sha256": "38c7024e426b0c4e3243e051ec5a325b9e3cf1b68eedc43899e21e859e5663ab",
+      "binding_lines": [
+        17
+      ],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    },
+    {
+      "path": "g2deploy/cli.py",
+      "sha256": "c01a5789340f9094fd200eae73329070dfb8b42ea0f9c0188c6d9375d66812eb",
+      "binding_lines": [
+        21,
+        23
+      ],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    },
+    {
+      "path": "scripts/parent_authority_writer_gate.py",
+      "sha256": "577a8040e493f7fad793a9deac17106c57076aa5c7bf91a3f956ee0d2f086869",
+      "binding_lines": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        23,
+        88,
+        92,
+        93,
+        94,
+        103,
+        123,
+        124,
+        130,
+        133,
+        139,
+        140,
+        156,
+        175,
+        177,
+        182,
+        184,
+        185,
+        187,
+        188,
+        189,
+        211,
+        221,
+        233
+      ],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    },
+    {
+      "path": "scripts/verify_ci_v2_writer_credentials.py",
+      "sha256": "7d7dbd74583a3e2d138906100781cafd54728781613339a9113c0933f0298773",
+      "binding_lines": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        22,
+        26,
+        47,
+        52,
+        79,
+        88,
+        89,
+        121,
+        135,
+        136,
+        137,
+        140,
+        143,
+        144,
+        150,
+        151,
+        155,
+        157,
+        160,
+        163,
+        170,
+        174,
+        175,
+        178,
+        186,
+        209,
+        210,
+        212,
+        213,
+        238
+      ],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    },
+    {
+      "path": "scripts/runtime_ruleset_observation.py",
+      "sha256": "d0b5ded978d0ac3f961ca596bf8ae988726539384df4b74995d6ede19ef546d8",
+      "binding_lines": [
+        19,
+        20,
+        159,
+        165,
+        166,
+        169,
+        171,
+        175,
+        178,
+        185,
+        191,
+        196,
+        219,
+        234
+      ],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    },
+    {
+      "path": "src/automatic_lifecycle_policy.py",
+      "sha256": "d1cf517c98426ea238dfa1894c7b75fc026d3b7bbc4691c3db02ec1c256c8dfb",
+      "binding_lines": [],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    },
+    {
+      "path": "src/automatic_writer.py",
+      "sha256": "e9a93431c5075a04c8c6305b35e1f2b3ac831a2afaf1e2dea79ca120d74769fd",
+      "binding_lines": [
+        19,
+        30,
+        33,
+        43,
+        47,
+        77
+      ],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    },
+    {
+      "path": "src/genuine_continuous_execution.py",
+      "sha256": "afd0abcda46bbc4fba275f7003b437202ea42f7aedd43112429de19aa63a62cd",
+      "binding_lines": [
+        221
+      ],
+      "decision": "preserve frozen bytes; coherent reviewed successor required after actual destination observation"
+    }
+  ],
+  "unknowns": [
+    "actual destination HEAD",
+    "actual App/install/Environment/Ruleset IDs",
+    "genuine Owner approvals/governance renewal",
+    "validated destination Release asset locators",
+    "successor source/workflow revisions and hashes",
+    "actual hosted evidence"
+  ]
+}

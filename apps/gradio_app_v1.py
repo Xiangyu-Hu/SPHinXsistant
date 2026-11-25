@@ -20,6 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.grounded_answer_v1 import DEFAULT_TOP_K, GroundedAnswerV1, source_preview  # noqa: E402
+from src.user_testing_origin import runtime_is_demo  # noqa: E402
 from src.user_testing_logging_v1 import (  # noqa: E402
     DEFAULT_TESTER_ID,
     FEEDBACK_CATEGORIES,
@@ -38,7 +39,10 @@ from scripts.submit_user_testing_session import (  # noqa: E402
     submit_session,
 )
 
-CORPUS_PATH = PROJECT_ROOT / "data/chunks/source_chunks_v1_combined.jsonl"
+DEFAULT_CORPUS_PATH = PROJECT_ROOT / "data/chunks/source_chunks_v1_combined.jsonl"
+CORPUS_PATH = Path(
+    os.environ.get("SPHINX_CORPUS_PATH", str(DEFAULT_CORPUS_PATH))
+).expanduser()
 MARKDOWN_RENDERER = MarkdownIt("commonmark", {"html": False}).enable("table")
 CODE_COPY_JS = """
 element.addEventListener("click", (event) => {
@@ -98,6 +102,10 @@ def _technical_markdown(result: dict[str, Any], top_k: int) -> str:
         f"- **LLM base URL:** `{result.get('base_url') or 'OpenAI SDK default'}`",
         f"- **Top-K:** {top_k}",
     ]
+    if result.get("expert_skill"):
+        skill = result["expert_skill"]
+        lines.append(f"- **Expert reference:** {skill['reason']} | "
+                     f"ID: {skill['expert_id'] or '(none)'} | context used: {skill['context_used']}")
     if result.get("error"):
         lines.append(f"- **Warning/error:** {result['error']}")
     else:
@@ -148,6 +156,7 @@ def render_markdown_for_html(markdown_text: str) -> str:
 
 def build_app() -> gr.Blocks:
     assistant = GroundedAnswerV1(CORPUS_PATH)
+    demonstration = runtime_is_demo()
     # Gradio can cancel queued jobs, but a synchronous HTTP call already running
     # in a worker is allowed to finish. Keep a small per-request marker so a
     # late result cannot overwrite the UI or be logged as successful.
@@ -256,6 +265,8 @@ def build_app() -> gr.Blocks:
     def submit_current_session(
         current_interaction: dict[str, str] | None, remote: str | None, mode: str
     ):
+        if demonstration:
+            return "**Submission:** Synthetic demonstration sessions cannot be submitted.", gr.Button(interactive=True)
         if not isinstance(current_interaction, dict) or not isinstance(current_interaction.get("session_file"), str):
             return "**Submission:** No logged session is available for submission.", gr.Button(interactive=True)
         if not remote:
@@ -380,6 +391,8 @@ def build_app() -> gr.Blocks:
                     model=result.get("model"),
                     base_url=result.get("base_url"),
                     top_k=int(top_k),
+                    corpus_revisions=assistant.expert_skill.upstreams,
+                    demonstration=demonstration,
                 )
                 print(
                     "User-testing interaction logged: "

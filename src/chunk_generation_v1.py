@@ -19,19 +19,13 @@ from typing import Any, Iterable
 from chunker import chunk_file
 from tree_sitter_language_pack import get_parser
 
+from .indexing_scope import discover_files, load_config
+from .cpp_coverage import data_definitions, recover_delegating_constructors
+from .chunk_identity import source_identity_path, validate_identity_scheme
 
-SOURCE_EXTENSIONS = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"}
+
 PRIMARY_NODE_TYPES = {"function_definition", "method_declaration"}
 PYTHON_PRIMARY_NODE_TYPES = {"function_definition", "class_definition"}
-SIM_SCOPE_ROOTS = (
-    "sphinxsim/bindings",
-    "sphinxsim/config",
-    "sphinxsim/llm",
-    "sphinxsim/sph_simulation",
-    "sphinxsim/visualization",
-    "examples",
-    "tests",
-)
 SIM_SOURCE_LANGUAGES = {
     ".py": "python",
     ".c": "cpp",
@@ -305,12 +299,32 @@ def _subdivide_semantic_section(start: int, end: int, nodes: list[Any]) -> list[
 
 
 def _source_files(repo_root: Path) -> Iterable[Path]:
-    for directory in (repo_root / "src", repo_root / "tests"):
-        yield from sorted(path for path in directory.rglob("*") if path.is_file() and path.suffix.lower() in SOURCE_EXTENSIONS)
+    yield from discover_files(load_config(), "SPHinXsys", repo_root)
 
 
-def generate(project_root: Path, output_jsonl: Path, output_summary: Path) -> dict[str, Any]:
+def _identity_options(repo_root: Path, repository: str, identity_scheme: str) -> dict:
+    if identity_scheme == "legacy":
+        return {}
+    return {"identity_scheme": identity_scheme, "repository": repository, "repo_root": repo_root}
+
+
+def _raw_source_chunks(source_path: Path, language: str, repo_root: Path,
+                       repository: str, identity_scheme: str) -> list[dict]:
+    options = {} if identity_scheme == "legacy" else {
+        "identity_path": source_identity_path(source_path, identity_scheme, repository=repository, repo_root=repo_root)}
+    chunks = [asdict(chunk) for chunk in chunk_file(str(source_path), language=language, **options)]
+    if identity_scheme != "legacy":
+        # IDs/parent links were already computed from the canonical identity.
+        # Bind only the read/provenance path used by the existing record adapter.
+        for raw in chunks:
+            raw["file_path"] = str(source_path)
+    return chunks
+
+
+def generate(project_root: Path, output_jsonl: Path, output_summary: Path, *,
+             identity_scheme: str = "legacy", file_observer=None) -> dict[str, Any]:
     """Generate Prototype V1 chunks from the standalone SPHinXsys source tree."""
+    validate_identity_scheme(identity_scheme)
     repo_root = project_root / "repos" / "SPHinXsys"
     parser = get_parser("cpp")
     records: list[dict[str, Any]] = []
@@ -319,20 +333,29 @@ def generate(project_root: Path, output_jsonl: Path, output_summary: Path) -> di
     semantic_issues: list[dict[str, Any]] = []
 
     for source_path in _source_files(repo_root):
+        first_record = len(records)
+        native_chunks = []
         source_role = _source_role(repo_root, source_path)
         relative = _relative_path(project_root, source_path)
         try:
             source_bytes = source_path.read_bytes()
             if parser.parse(source_bytes).root_node.has_error:
                 parse_errors.append(relative)
-            raw_chunks = [asdict(chunk) for chunk in chunk_file(str(source_path), language="cpp")]
+            raw_chunks = _raw_source_chunks(source_path, "cpp", repo_root, "SPHinXsys", identity_scheme)
+            native_chunks = raw_chunks
+            raw_chunks = recover_delegating_constructors(source_path, raw_chunks,
+                **_identity_options(repo_root, "SPHinXsys", identity_scheme))
         except Exception as error:  # Keep the demo run complete if one source is unsupported.
             skipped_files.append({"source_path": relative, "reason": f"{type(error).__name__}: {error}"})
+            if file_observer is not None:
+                file_observer(source_path, [], native_chunks, [], f"{type(error).__name__}: {error}")
             continue
 
         primary = [raw for raw in raw_chunks if raw["node_type"] in PRIMARY_NODE_TYPES]
         if source_role != "simulation_case":
             records.extend(_record_from_raw(raw, project_root, source_role) for raw in primary)
+            if file_observer is not None:
+                file_observer(source_path, records[first_record:], native_chunks, raw_chunks, None)
             continue
 
         # E1 is primary for commented simulation functions. Functions without valid
@@ -345,6 +368,8 @@ def generate(project_root: Path, output_jsonl: Path, output_summary: Path) -> di
                 records.extend(sections)
             else:
                 records.append(_record_from_raw(raw, project_root, source_role))
+        if file_observer is not None:
+            file_observer(source_path, records[first_record:], native_chunks, raw_chunks, None)
 
     output_jsonl.parent.mkdir(parents=True, exist_ok=True)
     with output_jsonl.open("w", encoding="utf-8") as handle:
@@ -371,6 +396,8 @@ def generate(project_root: Path, output_jsonl: Path, output_summary: Path) -> di
         "parse_errors": parse_errors,
         "semantic_section_warnings": semantic_issues,
     }
+    if identity_scheme != "legacy":
+        summary["identity_scheme"] = identity_scheme
     output_summary.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary
 
@@ -381,6 +408,8 @@ def _sphinxsim_source_role(repo_root: Path, source_path: Path) -> str:
     if source_path.suffix.lower() == ".json":
         return "config_or_schema"
     text = relative.as_posix()
+    if text in {"sphinxsim/cli.py", "sphinxsim/json_format.py"}:
+        return "cli"
     if text.startswith("sphinxsim/bindings/"):
         return "binding"
     if text.startswith("sphinxsim/config/"):
@@ -397,16 +426,7 @@ def _sphinxsim_source_role(repo_root: Path, source_path: Path) -> str:
 
 
 def _sphinxsim_files(repo_root: Path) -> Iterable[Path]:
-    embedded_root = repo_root / "sphinxsim" / "sphinxsys"
-    for scope_root in SIM_SCOPE_ROOTS:
-        root = repo_root / scope_root
-        for path in sorted(item for item in root.rglob("*") if item.is_file()):
-            # Keep this explicit provenance guard even though the declared roots
-            # currently do not recurse into the embedded SPHinXsys subtree.
-            if path.is_relative_to(embedded_root):
-                continue
-            if path.suffix.lower() in SIM_SOURCE_LANGUAGES or path.suffix.lower() == ".json":
-                yield path
+    yield from discover_files(load_config(), "SPHinXsim", repo_root)
 
 
 def _config_document_record(project_root: Path, source_path: Path, content: str) -> tuple[dict[str, Any], str | None]:
@@ -438,8 +458,10 @@ def _config_document_record(project_root: Path, source_path: Path, content: str)
     )
 
 
-def generate_sphinxsim(project_root: Path, output_jsonl: Path, output_summary: Path) -> dict[str, Any]:
+def generate_sphinxsim(project_root: Path, output_jsonl: Path, output_summary: Path, *,
+                      identity_scheme: str = "legacy", file_observer=None) -> dict[str, Any]:
     """Generate SPHinXsim-specific V1 chunks while excluding its embedded subtree."""
+    validate_identity_scheme(identity_scheme)
     repo_root = project_root / "repos" / "SPHinXsim"
     parsers = {"python": get_parser("python"), "cpp": get_parser("cpp")}
     records: list[dict[str, Any]] = []
@@ -447,6 +469,9 @@ def generate_sphinxsim(project_root: Path, output_jsonl: Path, output_summary: P
     parse_warnings: list[dict[str, str]] = []
 
     for source_path in _sphinxsim_files(repo_root):
+        first_record = len(records)
+        native_chunks = []
+        raw_chunks = []
         relative = _relative_path(project_root, source_path)
         suffix = source_path.suffix.lower()
         try:
@@ -456,16 +481,25 @@ def generate_sphinxsim(project_root: Path, output_jsonl: Path, output_summary: P
                 records.append(record)
                 if warning:
                     parse_warnings.append({"source_path": relative, "warning": warning})
-                continue
-
-            language = SIM_SOURCE_LANGUAGES[suffix]
-            if parsers[language].parse(content.encode("utf-8")).root_node.has_error:
-                parse_warnings.append({"source_path": relative, "warning": "Tree-sitter reported a parse error"})
-            raw_chunks = [asdict(chunk) for chunk in chunk_file(str(source_path), language=language)]
+            else:
+                language = SIM_SOURCE_LANGUAGES[suffix]
+                if parsers[language].parse(content.encode("utf-8")).root_node.has_error:
+                    parse_warnings.append({"source_path": relative, "warning": "Tree-sitter reported a parse error"})
+                raw_chunks = _raw_source_chunks(source_path, language, repo_root, "SPHinXsim", identity_scheme)
+                native_chunks = raw_chunks
+                if language == "cpp":
+                    raw_chunks = recover_delegating_constructors(source_path, raw_chunks,
+                        **_identity_options(repo_root, "SPHinXsim", identity_scheme))
         except Exception as error:
             skipped_files.append({"source_path": relative, "reason": f"{type(error).__name__}: {error}"})
+            if file_observer is not None:
+                file_observer(source_path, records[first_record:], native_chunks, [], f"{type(error).__name__}: {error}")
             continue
 
+        if suffix == ".json":
+            if file_observer is not None:
+                file_observer(source_path, records[first_record:], [], [], None)
+            continue
         node_types = PYTHON_PRIMARY_NODE_TYPES if language == "python" else PRIMARY_NODE_TYPES
         role = _sphinxsim_source_role(repo_root, source_path)
         records.extend(
@@ -473,6 +507,14 @@ def generate_sphinxsim(project_root: Path, output_jsonl: Path, output_summary: P
             for raw in raw_chunks
             if raw["node_type"] in node_types
         )
+        if language == "cpp" and role == "simulator_library":
+            records.extend(
+                _record_from_raw(raw, project_root, role, repository="SPHinXsim")
+                for raw in data_definitions(source_path,
+                    **_identity_options(repo_root, "SPHinXsim", identity_scheme))
+            )
+        if file_observer is not None:
+            file_observer(source_path, records[first_record:], native_chunks, raw_chunks, None)
 
     output_jsonl.parent.mkdir(parents=True, exist_ok=True)
     with output_jsonl.open("w", encoding="utf-8") as handle:
@@ -498,6 +540,8 @@ def generate_sphinxsim(project_root: Path, output_jsonl: Path, output_summary: P
         "skipped_files": skipped_files,
         "parse_warning_files": parse_warnings,
     }
+    if identity_scheme != "legacy":
+        summary["identity_scheme"] = identity_scheme
     output_summary.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary
 
@@ -515,6 +559,12 @@ def generate_combined_corpus(
     output_summary: Path,
 ) -> dict[str, Any]:
     """Concatenate compatible V1 records and validate their demo corpus invariants."""
+    sys_summary = json.loads(sys_summary_path.read_text(encoding="utf-8"))
+    sim_summary = json.loads(sim_summary_path.read_text(encoding="utf-8"))
+    sys_scheme = validate_identity_scheme(sys_summary.get("identity_scheme", "legacy"))
+    sim_scheme = validate_identity_scheme(sim_summary.get("identity_scheme", "legacy"))
+    if sys_scheme != sim_scheme:
+        raise ValueError("Cannot combine different source identity schemes")
     records = [*_read_jsonl(sys_jsonl), *_read_jsonl(sim_jsonl)]
     required = {"chunk_id", "repository", "source_role", "source_path", "content"}
     missing = [index for index, record in enumerate(records) if not required <= set(record)]
@@ -527,8 +577,6 @@ def generate_combined_corpus(
     with output_jsonl.open("w", encoding="utf-8") as handle:
         for record in records:
             handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
-    sys_summary = json.loads(sys_summary_path.read_text(encoding="utf-8"))
-    sim_summary = json.loads(sim_summary_path.read_text(encoding="utf-8"))
     sizes = [record["byte_end"] - record["byte_start"] for record in records]
     parse_warnings = [
         {"repository": "SPHinXsys", "source_path": path, "warning": "Tree-sitter reported a parse error"}
@@ -565,5 +613,7 @@ def generate_combined_corpus(
             "chunk_id_values_unique": True,
         },
     }
+    if sys_scheme != "legacy":
+        summary["identity_scheme"] = sys_scheme
     output_summary.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary

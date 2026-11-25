@@ -1,0 +1,57 @@
+{
+  "status": "INERT_REFERENCE_ONLY",
+  "source_checkpoint": "61c9b7a01845af24a5fda87bd8ee25beda001caa",
+  "files": [
+    {
+      "original_path": ".github/workflows/ci_v2_bot_proposal.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_bot_proposal.yml",
+      "sha256": "1bf10ac85970107c9b0a6458cf0605b2cf5e7ab6dc24cc5d6acb88608bc482f9"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_candidate_gradio_loading.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_candidate_gradio_loading.yml",
+      "sha256": "0bd744a09e556659cf940280c0b2a0e88def78db5480f7bac590170ff2345d29"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_gradio_loading.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_gradio_loading.yml",
+      "sha256": "0f1d682186a210fae5b030782e46e21ea7a124551c8a2d70d86607906dc88808"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_historical_archive.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_historical_archive.yml",
+      "sha256": "8c7bee758d5479faf191ae65ebb09b081773d770a49b49bccfd6800e95dd3414"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_hosted_evidence_archive.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_hosted_evidence_archive.yml",
+      "sha256": "677634201f3ad16163cb8fee9b6a488928f6a23bfa7ae35205583c9d90d8c83e"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_manual_research.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_manual_research.yml",
+      "sha256": "c1a48e65e8ca6a1c53bb41f8ba2aa20724e46a2b2b09aa801ad83e749e781c9d"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_owner_registration.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_owner_registration.yml",
+      "sha256": "925e9cb0b5be60076952f8c60093a852842f334f735605cc6e4bffb3f3bbf215"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_parent_authority_transition.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_parent_authority_transition.yml",
+      "sha256": "2393f24f997ed3e43759597e7dc0295894aa64def71e70b26dae9a4d06f81d1c"
+    },
+    {
+      "original_path": ".github/workflows/ci_v2_writer_credentials.yml",
+      "archived_path": "integration/ci-reference/workflows/ci_v2_writer_credentials.yml",
+      "sha256": "ac28c6c51e38082476cb66e6921603f45510471a971862d30ba0ba0ee76113fc"
+    },
+    {
+      "original_path": ".github/workflows/upstream_refresh.yml",
+      "archived_path": "integration/ci-reference/workflows/upstream_refresh.yml",
+      "sha256": "3806a2483fc6bfaf07dcec91bd54ae4832547d795dba3fb11718ee66a98aa93e"
+    }
+  ],
+  "activation": "Requires a separately reviewed destination authority successor; do not copy into .github/workflows."
+}

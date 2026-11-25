@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "app": {
+    "id": 5923576,
+    "name": "SPHinXsistant-Repository-Setup",
+    "owner": {
+      "id": 239840087,
+      "login": "XiangruZhang007"
+    },
+    "slug": "sphinxsistant-repository-setup",
+    "html_url": "https://github.com/apps/sphinxsistant-repository-setup",
+    "permissions": {
+      "administration": "write",
+      "actions_variables": "write",
+      "secrets": "write",
+      "environments": "write",
+      "actions": "read",
+      "contents": "read",
+      "metadata": "read"
+    },
+    "events": []
+  },
+  "visibility": "public",
+  "visibility_verification": "Unauthenticated GET /apps/{verified_slug}",
+  "installation_url": "https://github.com/apps/sphinxsistant-repository-setup/installations/new",
+  "webhook_and_oauth_settings": "User-reported disabled; GET /app does not expose these switches",
+  "destination_access": "NOT EXECUTED",
+  "installation_credentials": "NOT EXECUTED",
+  "recorded_on": "2026-11-25",
+  "successful_app_metadata_requests_in_task": {
+    "authenticated_GET_app": 3,
+    "unauthenticated_GET_apps_verified_slug": 1
+  },
+  "earlier_validation_correction": "GitHub Variables permission key is actions_variables; mapping corrected without changing App permissions"
+}
