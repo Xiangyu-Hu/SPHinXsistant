@@ -66,6 +66,9 @@ class DestinationTests(unittest.TestCase):
             self.assertEqual(module.REPOSITORY,'Xiangyu-Hu/SPHinXsistant');self.assertEqual(module.REPOSITORY_ID,1375879845)
             self.assertEqual(module.OWNER_ID,37415154);self.assertEqual(module.APP_ID,6026750)
         self.assertEqual(credentials.INSTALLATION_ID,188308400)
+        codeowners=(ROOT/'.github/CODEOWNERS').read_text()
+        self.assertIn('* @Xiangyu-Hu',codeowners)
+        self.assertNotIn('@XiangruZhang007',codeowners)
 
     def test_no_workflow_job_runs_with_disabled_or_missing_switches_or_wrong_repo(self):
         for p in (ROOT/'.github/workflows').glob('*.yml'):
