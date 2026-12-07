@@ -31,10 +31,12 @@ def enabled(expression,values):
 class DestinationTests(unittest.TestCase):
     def test_existing_unresolved_manifest_blocks_before_any_API_or_key_access(self):
         call=MagicMock(side_effect=AssertionError('No API before provisioning'))
-        with self.assertRaisesRegex(ValueError,'DESTINATION_NOT_PROVISIONED'):
-            credentials.preflight({},call=call)
+        unresolved=destination.resources();unresolved['provisioning_verified']=False
+        with patch.object(destination,'resources',return_value=unresolved):
+            with self.assertRaisesRegex(ValueError,'DESTINATION_NOT_PROVISIONED'):
+                credentials.preflight({},call=call)
+            with self.assertRaisesRegex(ValueError,'DESTINATION_NOT_PROVISIONED'):gate.verify({},ROOT,call)
         call.assert_not_called()
-        with self.assertRaisesRegex(ValueError,'DESTINATION_NOT_PROVISIONED'):gate.verify({},ROOT,call)
 
     def test_exact_identity_and_positive_ids_are_required(self):
         valid=configured()
@@ -85,7 +87,7 @@ class DestinationTests(unittest.TestCase):
 
     def test_repaired_origin_and_receipt_paths_remain(self):
         s=(ROOT/'src/automatic_lifecycle.py').read_text()
-        self.assertIn("scope._time(run.get('created_at')).isoformat()",s)
+        self.assertIn("instant(run.get('created_at')).isoformat()",s)
         self.assertIn('completion.origin(client',s)
         self.assertIn("args.work.parent/'continuous-result'",(ROOT/'scripts/automatic_lifecycle.py').read_text())
 

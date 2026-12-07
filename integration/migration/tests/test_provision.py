@@ -11,8 +11,7 @@ from urllib.parse import urlparse,parse_qs
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-SPEC=importlib.util.spec_from_file_location('provision',Path(__file__).resolve().parents[1]/'provision.py')
-p=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(p)
+import provision as p
 
 class Fake:
     def __init__(self):
@@ -25,6 +24,9 @@ class Fake:
         if self.failed and self.failed(method,path,body):raise p.ApiError(403,method)
         url=urlparse(path);route=url.path;query=parse_qs(url.query);base=self.base
         if method=='GET':
+            if route==base+'/immutable-releases':
+                if getattr(self,'immutable_enabled',False):return {'enabled':True,'enforced_by_owner':False}
+                raise p.ApiError(404)
             if route==base:return deepcopy(self.repo)
             if route=='/user':return {'id':p.IDENTITY['owner_id'],'login':'Xiangyu-Hu'}
             if route==base+'/branches/main':return {'commit':{'sha':self.head}}
@@ -50,6 +52,7 @@ class Fake:
             if route==base+'/installation':return deepcopy(self.app)
         if method in ('POST','PATCH') and route.startswith(base+'/actions/variables'):
             self.variables[body['name']]=body['value'];return None
+        if method=='PUT' and route==base+'/immutable-releases':self.immutable_enabled=True;return None
         if method=='PUT' and route.startswith(base+'/environments/'):
             self.next_id+=1;self.envs[route.split('/')[-1]]={'id':self.next_id,'policy':{**deepcopy(body),'can_admins_bypass':getattr(self,'new_environment_bypass',False)},'branches':[]};return None
         if method=='POST' and '/deployment-branch-policies' in route:

@@ -11,6 +11,7 @@ from .corpus_snapshot import checked_file, digest, file_digest, read_json
 # Actual automatic path and its trust/transport dependencies, not legacy contract
 # constructors (which recursively pin unrelated applications/evaluators).
 FILES = (
+    'src/github_api_time.py',
     'src/production_destination.py','configs/production_resources.json',
     'src/native_runtime_contract.py','src/automatic_lifecycle_policy.py',
     'src/automatic_lifecycle.py','src/automatic_candidate.py','src/automatic_release.py',

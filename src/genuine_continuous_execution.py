@@ -197,7 +197,8 @@ def _scheduled_identity(client, policy, context):
     branch = owner._api(client, prefix + '/git/ref/heads/' + quote(policy['default_branch'], safe='/'),
                         'CURRENT_DEFAULT_BRANCH_HEAD_UNAVAILABLE')
     need(branch.get('ref') == context['ref'] and branch.get('object', {}).get('sha') == context['head_sha'], 'STALE_WORKFLOW_COMMIT')
-    created = scope._time(observed.get('created_at'))
+    from .github_api_time import instant
+    created = instant(observed.get('created_at'))
     return {'repository': repo, 'repository_id': policy['repository_id'], 'workflow_id': workflow_id,
         'workflow_path': policy['workflow_path'], 'run_id': context['run_id'], 'run_attempt': 1,
         'event': 'schedule', 'branch': policy['default_branch'], 'commit_sha': context['head_sha'],

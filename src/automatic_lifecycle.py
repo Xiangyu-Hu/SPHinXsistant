@@ -58,11 +58,12 @@ def _origin(client,config,receipt):
     actor=receipt['writer_actor'];user=run.get('actor',{});trigger=run.get('triggering_actor',{})
     need(type(user.get('id')) is int and user['id']>0 and user.get('type')==trigger.get('type')=='User'
          and trigger.get('id')==user['id'],'DERIVED_ACTOR_MISMATCH')
+    from .github_api_time import instant
     expected={'repository':config['repository'],'repository_id':config['repository_id'],
         'workflow_id':actual['workflow_id'],'workflow_path':config['workflow_path'],
         'run_id':actual['run_id'],'run_attempt':1,'event':'schedule','branch':config['default_branch'],
         'commit_sha':actual['implementation_revision'],'actor_id':user['id'],'actor_login':user.get('login'),
-        'run_created_at':scope._time(run.get('created_at')).isoformat()}
+        'run_created_at':instant(run.get('created_at')).isoformat()}
     need(actor==expected and run.get('workflow_id')==actual['workflow_id'],'DERIVED_ACTOR_MISMATCH')
     jobs=client._api('GET',base+f'/actions/runs/{actual["run_id"]}/attempts/1/jobs?per_page=100&page=1')
     rows=jobs.get('jobs',[])

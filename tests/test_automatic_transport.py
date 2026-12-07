@@ -179,6 +179,10 @@ class PublicationTests(unittest.TestCase):
         self.download_mock=self.patch3.start();self.addCleanup(self.patch3.stop)
     def api(self,method,path,payload=None,**kwargs):
         if method=='GET':
+            if path=='/repos/'+self.policy['repository']:
+                owner,name=self.policy['repository'].split('/')
+                return {'id':self.policy['repository_id'],'full_name':self.policy['repository'],
+                        'owner':{'login':owner},'name':name,'private':True}
             if path.endswith('/immutable-releases'):return {'enabled':True}
             if '/releases/tags/' in path:return None
             if '/git/ref/tags/' in path:

@@ -37,6 +37,7 @@ OPERATION_PERMISSIONS = {
     'variables': {'actions_variables':'write','metadata':'read'},
     'environments': {'administration':'write','metadata':'read'},
     'rulesets': {'administration':'write','metadata':'read'},
+    'immutable_releases': {'administration':'write','metadata':'read'},
     'secrets': {'secrets':'write','metadata':'read'},
     'branch_cutover': {'administration':'write','contents':'write','metadata':'read'},
 }

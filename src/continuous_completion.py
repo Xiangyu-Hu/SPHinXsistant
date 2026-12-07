@@ -208,7 +208,7 @@ def verify_completed(project, client, config, release, execution_key, *, expecte
 
 def _publisher_job(client, config, recorded, release):
     """Historical publication must have finished, unlike same-run final checks."""
-    from .continuous_build_policy import _time
+    from .github_api_time import instant as _time
     base = '/repos/' + client.repository
     endpoint = base + f'/actions/runs/{recorded["run_id"]}/attempts/{recorded["run_attempt"]}'
     run = client._api('GET', endpoint)

@@ -134,7 +134,8 @@ class GitHub:
             need(path!='/user' and path!=self.base+'/installation','SETUP_ENDPOINT_REQUIRES_DIFFERENT_AUTHENTICATION')
             relative=path[len(self.base):]
             operation=('inspect' if method=='GET' else 'variables' if relative.startswith('/actions/variables')
-                       else 'environments' if relative.startswith('/environments/') else 'rulesets')
+                       else 'environments' if relative.startswith('/environments/')
+                       else 'immutable_releases' if relative=='/immutable-releases' else 'rulesets')
             try:
                 return self.setup_session.http.request(method,path,self.setup_session.credential(operation),body)
             except setup.AuthHttpError as error:raise ApiError(error.status,method) from None
@@ -154,7 +155,8 @@ class GitHub:
         return ((method in ('POST','PATCH') and re.fullmatch(r'/actions/variables(?:/[A-Z][A-Z0-9_]+)?',relative))
           or (method=='PUT' and re.fullmatch(r'/environments/(ci-v2-audit-writer|ci-v2-automatic-writer)',relative))
           or (method=='POST' and re.fullmatch(r'/environments/(ci-v2-audit-writer|ci-v2-automatic-writer)/deployment-branch-policies',relative))
-          or (method=='POST' and relative=='/rulesets'))
+          or (method=='POST' and relative=='/rulesets')
+          or (method=='PUT' and relative=='/immutable-releases'))
     def secret(self,name,value):
         need(name==SECRET,'SECRET_SCOPE_DENIED')
         kwargs={}
@@ -250,6 +252,22 @@ def inspect(api):
         return out
     observe('rulesets',rulesets)
     observe('effective_main_rules',lambda:api.request('GET',base+'/rules/branches/'+quote(ident['default_branch'],safe='')))
+    def immutable():
+        try:
+            value=api.request('GET',base+'/immutable-releases')
+            need(value.get('enabled') is True,'IMMUTABILITY_RESPONSE_INVALID')
+            return True
+        except ApiError as error:
+            # This exact documented endpoint uses 404 for disabled. Repository
+            # identity and administrative inspection were established above.
+            if error.status==404:
+                session=getattr(api,'setup_session',None)
+                need(repo.get('permissions',{}).get('admin') is True or session is not None
+                     and setup.permits(session.installation_permissions,{'administration':'read'}),
+                     'IMMUTABILITY_ADMIN_VISIBILITY_REQUIRED')
+                return False
+            raise
+    observe('immutable_releases',immutable)
     observe('releases',lambda:[{'id':r['id'],'tag_name':r['tag_name'],'immutable':r.get('immutable'),'assets':[{k:a.get(k) for k in ('id','name','size','digest')} for a in r.get('assets',[])]} for r in pages(api,base+'/releases')])
     # This endpoint requires App JWT authentication, not a professor PAT. Record
     # lack of that capability rather than borrowing a student's App credential.
@@ -287,6 +305,8 @@ def desired(intent):
         a=intent.get('authority_packet',{})
         need(a.get('status')=='INDEPENDENTLY_REVIEWED' and re.fullmatch('[0-9a-f]{64}',a.get('sha256','')) and re.fullmatch('[0-9a-f]{40}',a.get('successor_ci_revision','')),'REVIEWED_AUTHORITY_PACKET_REQUIRED')
     out={'variables':variables,'environments':{},'rulesets':{},'secret_required':bool(intent.get('writer_secret_required',False))}
+    need(type(intent.get('enable_immutable_releases',False)) is bool,'BOOLEAN_CONFIGURATION_REQUIRED')
+    if intent.get('enable_immutable_releases'):out['immutable_releases']=True
     if intent.get('configure_writer'):
         writer=intent.get('writer',{})
         need(writer.get('app_id')!=setup.APP_ID,'SETUP_APP_CANNOT_BE_PERMANENT_WRITER')
@@ -335,6 +355,23 @@ def check_observation(obs):
     fatal=[e for e in obs.get('errors',[]) if e['resource']!='app_installation']
     need(not fatal,'INCOMPLETE_INSPECTION: '+','.join(e['resource'] for e in fatal))
 
+def writer_matches(app,writer):
+    """Owner-owned Writer, or the one explicitly accepted production delegation.
+
+    This setup observation grants no source, policy, run or publication authority.
+    No other student-owned App/installation is implicitly accepted.
+    """
+    owner=app.get('app_owner_id')
+    controlled=(owner==IDENTITY['owner_id'] or
+        writer.get('delegated_ownership_approved') is True
+        and writer.get('app_owner_id')==owner==239840087
+        and writer.get('app_id')==6026750 and writer.get('installation_id')==188308400)
+    return bool(controlled and app.get('id')==writer.get('installation_id')
+        and app.get('app_id')==writer.get('app_id')
+        and app.get('account',{}).get('id')==IDENTITY['owner_id']
+        and app.get('permissions')=={'contents':'write','metadata':'read'}
+        and not app.get('suspended_at'))
+
 def make_plan(obs,intent):
     check_observation(obs);want=desired(intent);ops=[];conflicts=[];r=obs['resources']
     def op(kind,name,before,after):
@@ -362,12 +399,12 @@ def make_plan(obs,intent):
         if before==expected:continue
         if before!=MISSING:conflicts.append('Existing Ruleset differs; no automatic replacement: '+name);continue
         op('ruleset',name,before,expected)
+    if want.get('immutable_releases') and r.get('immutable_releases') is not True:
+        op('immutable_releases','immutable-releases',r['immutable_releases'],True)
     if want['secret_required'] and SECRET not in r['secrets']:op('secret',SECRET,MISSING,{'exists':True})
     if intent.get('configure_writer'):
         app=r.get('app_installation',{});writer=intent['writer']
-        if not (app.get('id')==writer['installation_id'] and app.get('app_id')==writer['app_id']
-          and app.get('account',{}).get('id')==IDENTITY['owner_id'] and app.get('app_owner_id')==IDENTITY['owner_id']
-          and app.get('permissions')=={'contents':'write','metadata':'read'} and not app.get('suspended_at')):
+        if not writer_matches(app,writer):
             conflicts.append('Owner-controlled writer App/install identity and exact contents:write/metadata:read permissions require live App-JWT observation')
     if not r['actions'].get('enabled'):conflicts.append('Actions disabled; separate Owner policy decision required; no automatic global write')
     if r['actions'].get('allowed_actions')=='selected':conflicts.append('Selected-actions policy requires separate comparison with exact delivered workflow actions')
@@ -396,6 +433,7 @@ def current_value(obs,op):
     if kind=='variable':return r['variables'].get(name,MISSING)
     if kind=='secret':return {'exists':True} if name in r['secrets'] else MISSING
     if kind=='environment':return r['environments'][name]
+    if kind=='immutable_releases':return r['immutable_releases']
     return r['rulesets'].get(name,MISSING)
 
 def environment_intermediate(actual,target):
@@ -420,6 +458,7 @@ def revalidate(plan,current):
         elif kind=='secret':
             if actual!=MISSING:r['secrets'][name]=current['resources']['secrets'][name]
         elif kind=='environment':r['environments'][name]=actual
+        elif kind=='immutable_releases':r['immutable_releases']=actual
         elif actual!=MISSING:r['rulesets'][name]=actual
     # Server-created IDs are permitted only for a newly planned object, never
     # for replacement of an existing object. Preserve all other observed IDs.
@@ -449,6 +488,7 @@ def execute_op(api,plan,op,observed,secret_reader):
         if actual==MISSING or not actual['branches']:
             api.request('POST',base+'/environments/'+name+'/deployment-branch-policies',target['branches'][0])
     elif kind=='ruleset':api.request('POST',base+'/rulesets',op['after']['policy'])
+    elif kind=='immutable_releases':api.request('PUT',base+'/immutable-releases')
     else:
         need(not getattr(api,'setup_session',None) or plan['intent'].get('configure_writer') is True,
              'OWNER_CONTROLLED_WRITER_OBSERVATION_REQUIRED_FOR_SETUP_SECRET')
@@ -498,9 +538,7 @@ def verify(api,plan):
     validate_plan(plan);obs=inspect(api);revalidate(plan,obs)
     unmet=[o['kind']+'/'+o['name'] for o in plan['operations'] if current_value(obs,o)!=o['after']]
     app=obs['resources'].get('app_installation');writer=plan['intent'].get('writer',{})
-    app_verified=bool(app and app.get('app_id')==writer.get('app_id') and app.get('id')==writer.get('installation_id')
-      and app.get('account',{}).get('id')==IDENTITY['owner_id'] and app.get('app_owner_id')==IDENTITY['owner_id']
-      and app.get('permissions')=={'contents':'write','metadata':'read'} and not app.get('suspended_at'))
+    app_verified=bool(app and writer_matches(app,writer))
     app_required=plan['intent'].get('configure_writer',False)
     return {'status':'PASS' if not unmet and (not app_required or app_verified) else 'PARTIAL','configuration_only':True,'unmet':unmet,
       'app_installation_verified':app_verified,'app_observation':'verified' if app_verified else 'requires App-JWT-authenticated observation and existing credential workflow',

@@ -7,7 +7,7 @@
   "writer_app_id": 6026750,
   "writer_installation_id": 188308400,
   "writer_app_owner_id": 239840087,
-  "writer_ownership_approved": false,
+  "writer_ownership_approved": true,
   "observed_at": "2026-12-07",
   "provisioning_verified": false,
   "environments": {
