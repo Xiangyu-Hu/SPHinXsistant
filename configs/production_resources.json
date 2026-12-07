@@ -11,13 +11,13 @@
   "observed_at": "2026-12-07",
   "provisioning_verified": false,
   "environments": {
-    "ci-v2-audit-writer": null,
-    "ci-v2-automatic-writer": null
+    "ci-v2-audit-writer": 29843114497,
+    "ci-v2-automatic-writer": 29843156580
   },
   "rulesets": {
-    "history": null,
-    "writer": null,
-    "source": null
+    "history": 28926773,
+    "writer": 28926808,
+    "source": 28927013
   },
   "credential_observation_sha256": null
 }

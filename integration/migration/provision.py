@@ -12,6 +12,7 @@ from copy import deepcopy
 import datetime as dt
 import getpass
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -127,6 +128,22 @@ class GitHub:
             try:return self.setup_session.principal()
             except setup.AuthError:raise Refused('SETUP_AUTHORIZATION_REJECTED') from None
         raw=self.request('GET','/user');return {k:raw[k] for k in ('id','login')}
+    def observe_update(self,raw):
+        """Existing fixed GraphQL read, only for a REST-omitted update field."""
+        path=Path(__file__).resolve().parents[2]/'scripts/runtime_ruleset_observation.py'
+        spec=importlib.util.spec_from_file_location('setup_runtime_update_observation',path)
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        credential=None
+        try:
+            if self.setup_session:credential=self.setup_session.credential('inspect')
+            else:
+                result=subprocess.run(['gh','auth','token','--hostname','github.com'],
+                    capture_output=True,text=True,timeout=15)
+                need(result.returncode==0,'UPDATE_READ_AUTHENTICATION_UNAVAILABLE')
+                credential=result.stdout.strip()
+            return module.live_update(credential,raw.get('node_id'),raw.get('id'))
+        except Exception:raise Refused('UPDATE_PARAMETER_UNOBSERVABLE; no default inferred') from None
+        finally:credential=None
     def request(self, method, path, body=None):
         need(path.startswith(self.base+'/') or path==self.base or path=='/user','API_SCOPE_DENIED')
         need(method=='GET' or self.writable_path(method,path),'API_WRITE_DENIED')
@@ -247,7 +264,17 @@ def inspect(api):
         for row in rows:
             need(row['name'] not in out,'DUPLICATE_RULESET_NAMES')
             raw=api.request('GET',base+'/rulesets/'+str(row['id']))
-            out[row['name']]={'scope':raw.get('source_type',row.get('source_type')),'policy':rules_projection(raw)};ids[row['name']]=row['id']
+            policy=rules_projection(raw)
+            for rule in policy['rules']:
+                if rule.get('type')=='update' and 'parameters' not in rule:
+                    reader=getattr(api,'observe_update',None)
+                    need(callable(reader),'UPDATE_PARAMETER_UNOBSERVABLE; no default inferred')
+                    value=reader(raw)
+                    need(type(value) is bool,'INVALID_UPDATE_PARAMETER_OBSERVATION')
+                    rule['parameters']={'update_allows_fetch_and_merge':value}
+                    result['advisories'].append({'ruleset_id':row['id'],
+                        'update_parameter_source':'EXISTING_FIXED_GRAPHQL_READ'})
+            out[row['name']]={'scope':raw.get('source_type',row.get('source_type')),'policy':policy};ids[row['name']]=row['id']
         result['observed_ids']['rulesets']=ids
         return out
     observe('rulesets',rulesets)
@@ -332,6 +359,7 @@ def desired(intent):
             'rules':[{'type':'deletion'},{'type':'non_fast_forward'},{'type':'pull_request','parameters':{
                 'dismiss_stale_reviews_on_push':True,'require_code_owner_review':True,'require_last_push_approval':False,
                 'required_approving_review_count':1,'required_review_thread_resolution':True,
+                'required_reviewers':[],'require_extra_approval_for_unattributed_changes':True,
                 'allowed_merge_methods':['merge','squash','rebase']}}]}}
     return out
 
