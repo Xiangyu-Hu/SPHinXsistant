@@ -54,7 +54,7 @@ class Fake:
             self.variables[body['name']]=body['value'];return None
         if method=='PUT' and route==base+'/immutable-releases':self.immutable_enabled=True;return None
         if method=='PUT' and route.startswith(base+'/environments/'):
-            self.next_id+=1;self.envs[route.split('/')[-1]]={'id':self.next_id,'policy':{**deepcopy(body),'can_admins_bypass':getattr(self,'new_environment_bypass',False)},'branches':[]};return None
+            self.next_id+=1;self.envs[route.split('/')[-1]]={'id':self.next_id,'policy':{**deepcopy(body),'can_admins_bypass':getattr(self,'new_environment_bypass',True)},'branches':[]};return None
         if method=='POST' and '/deployment-branch-policies' in route:
             self.envs[route.split('/')[-2]]['branches'].append(deepcopy(body));return {'id':1}
         if method=='POST' and route==base+'/rulesets':
@@ -120,7 +120,7 @@ class ProvisionTests(unittest.TestCase):
         plan=self.plan(True);self.apply(plan)
         audit=self.api.envs[p.ENVIRONMENTS[0]];automatic=self.api.envs[p.ENVIRONMENTS[1]]
         self.assertEqual(audit['policy']['reviewers'],[{'type':'User','id':p.IDENTITY['owner_id']}]);self.assertFalse(audit['policy']['prevent_self_review'])
-        self.assertEqual(automatic['policy']['reviewers'],[]);self.assertFalse(automatic['policy']['can_admins_bypass'])
+        self.assertEqual(automatic['policy']['reviewers'],[]);self.assertTrue(automatic['policy']['can_admins_bypass']);self.assertTrue(audit['policy']['can_admins_bypass'])
     def test_conflicting_existing_environment_refused_without_overwrite(self):
         plan=self.plan(True);self.apply(plan);self.api.envs[p.ENVIRONMENTS[0]]['branches'].append({'name':'other','type':'branch'})
         new=self.plan(True);self.assertTrue(new['conflicts'])
@@ -169,13 +169,22 @@ class ProvisionTests(unittest.TestCase):
         api=p.GitHub(p.IDENTITY['repository'])
         for method,path in [('PUT','/actions/permissions'),('PUT','/contents/a'),('POST','/releases'),('DELETE','/rulesets/1')]:
             self.assertFalse(api.writable_path(method,api.base+path))
-    def test_admin_bypass_is_manual_when_api_cannot_set_it(self):
-        self.api.new_environment_bypass=True;plan=self.plan(True);result=self.apply(plan)
-        self.assertEqual(result['status'],'PARTIAL');self.assertEqual(len(result['manual_or_unverified']),2)
-        self.assertEqual(p.verify(self.api,plan)['status'],'PARTIAL')
+    def test_accepted_admin_bypass_needs_no_remote_write_or_ui_save(self):
+        plan=self.plan(True);self.apply(plan)
+        self.assertEqual(p.verify(self.api,plan)['status'],'PASS')
         for method,path,body in self.api.calls:
             if method=='PUT':self.assertNotIn('can_admins_bypass',body)
-        for env in self.api.envs.values():env['policy']['can_admins_bypass']=False
-        self.apply(plan);self.assertEqual(p.verify(self.api,plan)['status'],'PASS')
+        writes=sum(c[0]!='GET' for c in self.api.calls)
+        current=self.plan(True)
+        self.assertEqual(current['operations'],[]);self.assertEqual(current['conflicts'],[])
+        self.assertFalse(any('disable administrator bypass' in a for a in current['professor_actions']))
+        self.assertEqual(p.verify(self.api,current)['status'],'PASS')
+        self.assertEqual(writes,sum(c[0]!='GET' for c in self.api.calls))
+    def test_bypass_mismatch_is_not_silently_accepted_or_written(self):
+        self.api.new_environment_bypass=False;plan=self.plan(True);result=self.apply(plan)
+        self.assertEqual(result['status'],'PARTIAL');self.assertEqual(len(result['manual_or_unverified']),2)
+        self.assertEqual(p.verify(self.api,plan)['status'],'PARTIAL')
+        for env in self.api.envs.values():env['policy']['can_admins_bypass']=True
+        self.assertEqual(p.verify(self.api,plan)['status'],'PASS')
 
 if __name__=='__main__':unittest.main(verbosity=2)

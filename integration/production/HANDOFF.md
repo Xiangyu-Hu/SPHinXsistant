@@ -114,9 +114,9 @@ Root is reusable without a full corpus rebuild once its transport is authorized.
 4. Supervisor accepts Writer ownership, approved asset exposure and policy scope.
    Reuse existing provisioning Inspect/Plan/Apply/Verify with a fresh exact plan;
    provision the specified environments, audit/source rules and actual IDs.
-   Preserve no-admin-bypass; perform UI saves only where required by the existing
-   API limitation. Enter CI_V2_AUDIT_APP_PRIVATE_KEY only in approved Writer
-   environments. Never use Setup as the permanent Writer or expose its key.
+   Retain administrator bypass true on both Environments for exceptional recovery;
+   no UI save is required. Preserve reviewer/branch policies and the existing
+   approved repository Secret CI_V2_AUDIT_APP_PRIVATE_KEY. Never use Setup as the permanent Writer or expose its key.
 5. Observe actual workflow IDs, protected merge/revision, asset identities and
    scoped Writer capability. Complete production_resources.json from observations.
    Review/commit the destination Root reference/registry and Owner observations.

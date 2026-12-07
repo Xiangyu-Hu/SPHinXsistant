@@ -155,8 +155,9 @@ GitHub confirmations; Manifest cannot eliminate the latter two.
 
 Later: review exact destination-bound plans/source/policy subjects; approve the
 existing audit Environment when required; initiate/approve the reviewed hosted
-credential-verification run. Up to two existing administrator-bypass UI saves
-remain conditional. ID discovery, Secret presence and successful App registration
+credential-verification run. Administrator bypass stays true on both Environments
+for exceptional administrative recovery; no UI save is required. ID discovery,
+Secret presence and successful App registration
 do not waive these decisions. All four automation switches remain false.
 Temporary Setup uninstall still needs its separate exact confirmation and must
 preserve this permanent Writer. No actual Writer/destination/hosted PASS is claimed.

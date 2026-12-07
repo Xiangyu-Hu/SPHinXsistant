@@ -21,19 +21,19 @@ class EvidenceFixture:
         b={**deepcopy(a),'id':2,'bypass_actors':[{'actor_id':observation.APP_ID,'actor_type':'Integration','bypass_mode':'always'}],
            'rules':[{'type':'creation'},{'type':'update','parameters':{'update_allows_fetch_and_merge':False}}]}
         protected={'id':protected_id,'target':'branch','enforcement':'active',
-           'conditions':{'ref_name':{'include':['refs/heads/ci-upstream-refresh'],'exclude':[]}},'bypass_actors':[],
+           'conditions':{'ref_name':{'include':['refs/heads/main'],'exclude':[]}},'bypass_actors':[],
            'rules':[{'type':'deletion'},{'type':'non_fast_forward'},{'type':'pull_request','parameters':{
                'required_approving_review_count':1,'require_code_owner_review':True,'dismiss_stale_reviews_on_push':True}}]}
         self.evidence={'schema_version':1,'kind':'OWNER_RUNTIME_RULESET_OBSERVATION_V1',
             'purpose':'RUNTIME_GOVERNANCE_POLICY_INPUT','repository':observation.REPOSITORY,
-            'repository_id':observation.REPOSITORY_ID,'owner_id':observation.OWNER_ID,'default_branch':'ci-upstream-refresh',
-            'observer':{'id':observation.OWNER_ID,'login':'XiangruZhang007','repository_admin_observed':True},
+            'repository_id':observation.REPOSITORY_ID,'owner_id':observation.OWNER_ID,'default_branch':'main',
+            'observer':{'id':observation.OWNER_ID,'login':'Xiangyu-Hu','repository_admin_observed':True},
             'observed_at':'2020-01-01T00:00:00Z','expires_at':'2099-01-01T00:00:00Z',
             'history_ruleset_id':1,'writer_ruleset_id':2,'default_ruleset_id':protected_id,
             'writer_integration_id':observation.APP_ID,'rulesets':[a,b,protected]}
         self.policy={'schema_version':2,'trust_model':observation.MODEL,'repository':observation.REPOSITORY,
             'repository_id':observation.REPOSITORY_ID,'owner_id':observation.OWNER_ID,
-            'workflow_path':'.github/workflows/ci_v2_parent_authority_transition.yml','default_branch':'ci-upstream-refresh',
+            'workflow_path':'.github/workflows/ci_v2_parent_authority_transition.yml','default_branch':'main',
             'implementation_contract_sha256':'0'*64,'valid_from':'2020-01-01T00:00:00Z','expires_at':'2099-01-01T00:00:00Z',
             'history_ruleset_id':1,'writer_ruleset_id':2,'writer_integration_id':observation.APP_ID,
             'risk_acceptance':observation.OWNER_RISK,
@@ -52,7 +52,7 @@ class EvidenceFixture:
         self.governance=observation.digest({'schema_version':1,'rulesets':self.evidence['rulesets'][:2]})
 
     def load(self):
-        return observation.load(self.project,self.policy,default_branch='ci-upstream-refresh',
+        return observation.load(self.project,self.policy,default_branch='main',
             governance_sha256=self.governance,operation=self.operation)
 
 
@@ -254,7 +254,7 @@ class SharedIntegrationTests(unittest.TestCase):
         f.env['GITHUB_ACTOR_ID']='1'
         with self.assertRaisesRegex(ValueError,'IDENTITY'):f.verify()
         f.env['GITHUB_ACTOR_ID']=str(observation.OWNER_ID)
-        f.responses[f.base+'/environments/ci-v2-audit-writer']['can_admins_bypass']=True
+        f.responses[f.base+'/environments/ci-v2-audit-writer']['can_admins_bypass']=False
         with self.assertRaisesRegex(ValueError,'ENVIRONMENT'):f.verify()
 
     def test_automatic_writer_and_each_reobservation_use_same_contract(self):
@@ -268,7 +268,7 @@ class SharedIntegrationTests(unittest.TestCase):
         for row in evidence.evidence['rulesets']:
             live=deepcopy(row);del live['bypass_actors']
             f.responses['/repos/'+observation.REPOSITORY+'/rulesets/'+str(row['id'])]=live
-        f.responses['/repos/'+observation.REPOSITORY+'/rules/branches/ci-upstream-refresh']=[
+        f.responses['/repos/'+observation.REPOSITORY+'/rules/branches/main']=[
             {**deepcopy(r),'ruleset_id':3} for r in evidence.evidence['rulesets'][2]['rules']]
         with patch.object(fixtures.manual,'verify_token') as token:
             result=f.observe();token.assert_not_called()

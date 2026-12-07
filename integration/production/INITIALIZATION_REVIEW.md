@@ -5,9 +5,9 @@ immutable-release enablement; existing Writer repository Secret name; App scope
 preflight; public immutable original Root Release 472176930 and complete download
 verification; frozen benchmark checkout. No environment/ruleset was recreated.
 
-Current configuration verification is PARTIAL only because administrator bypass
-still reads true on both environments. The supervisor is arranging those two
-one-time saves. The automatic environment has no required reviewer. This draft
+Configuration verification passes with administrator bypass true on both
+environments, explicitly accepted for exceptional administrative recovery. No UI
+save is required. The automatic environment has no required reviewer. This draft
 keeps provisioning_verified=false and does not invent an Owner-observation pin.
 
 Actual new Root locators and reference digest are in ROOT_TRANSPORT.md and

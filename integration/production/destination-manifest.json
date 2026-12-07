@@ -8,8 +8,8 @@
     "owner_id": 37415154,
     "observed_default": "main",
     "production_branch": "main",
-    "observed_main": "577d76a481222bac483e935ad2c9d0b1446daaa1",
-    "observed_import": "d2b8a02353f52365264e8906daad1b9f2951973b",
+    "observed_main": "ef7f3c53803cb81b47a38767e2e28506b2609b99",
+    "observed_import": "ef7f3c53803cb81b47a38767e2e28506b2609b99",
     "actual_protected_merge_sha": null
   },
   "writer": {
@@ -21,42 +21,44 @@
       "contents": "write",
       "metadata": "read"
     },
-    "supervisor_accepts_ownership": null,
-    "full_selected_repository_set": null,
-    "scoped_issuance_verified": null
+    "supervisor_accepts_ownership": true,
+    "full_selected_repository_set": [
+      1375879845
+    ],
+    "scoped_issuance_verified": true
   },
   "workflows": {
     "maintenance": {
       "path": ".github/workflows/upstream_refresh.yml",
-      "actual_id": null,
+      "actual_id": 443995324,
       "actual_workflow_sha": null
     },
     "credentials": {
       "path": ".github/workflows/ci_v2_writer_credentials.yml",
-      "actual_id": null
+      "actual_id": 443995323
     },
     "initial_enabled": false,
     "all_production_switches": "false"
   },
   "environments": {
     "ci-v2-automatic-writer": {
-      "id": null,
+      "id": 29843156580,
       "branch": "main",
       "required_reviewers": [],
       "wait_timer": 0,
-      "can_admins_bypass": false
+      "can_admins_bypass": true
     },
     "ci-v2-audit-writer": {
-      "id": null,
+      "id": 29843114497,
       "branch": "main",
       "reviewer_id": 37415154,
       "prevent_self_review": false,
-      "can_admins_bypass": false
+      "can_admins_bypass": true
     }
   },
   "rulesets": {
     "history": {
-      "id": null,
+      "id": 28926773,
       "target": "refs/heads/ci-v2-authority-audit/*",
       "bypass": [],
       "rules": [
@@ -66,7 +68,7 @@
       ]
     },
     "writer": {
-      "id": null,
+      "id": 28926808,
       "target": "refs/heads/ci-v2-authority-audit/*",
       "bypass": [
         {
@@ -81,7 +83,7 @@
       ]
     },
     "source": {
-      "id": null,
+      "id": 28927013,
       "target": "refs/heads/main",
       "bypass": [],
       "rules": [
@@ -112,15 +114,15 @@
     ],
     "implementation_contract_sha256": null,
     "component_fingerprints": null,
-    "root_reference_sha256": null,
-    "root_registry_sha256": null,
+    "root_reference_sha256": "2383dfa9a158c7376186f9874311c6592c18da739cf322f0e7456681e09a7f73",
+    "root_registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
     "root_revision": null,
     "genesis_sha": null,
     "derived_ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
     "max_generations": 512,
     "max_advance_commits": 4096,
     "quality_policy_source": "configs/ci_v2_quality_admission_step986a.json",
-    "reference_source": "configs/ci_v2_admission_references_step989.json",
+    "reference_source": "configs/ci_v2_admission_references_production.json",
     "threshold_changes": false
   },
   "root": {
@@ -128,9 +130,13 @@
     "node_id": "sha256-9519233d556d62ae8660d340a8f9792d3058c44ec6d975864f3b1a1619e23767",
     "records": 11637,
     "corpus_sha256": "280c1577e2821584e72219324513a7e290b53b0022f913f71545a3d40d45fe83",
-    "asset_authorization": null,
-    "destination_release_id": null,
-    "destination_assets": null,
+    "asset_authorization": "USER_APPROVED_PUBLIC_ORIGINAL_RESEARCH_ASSETS",
+    "destination_release_id": 472176930,
+    "destination_assets": {
+      "official-research-parent-9519233d.tar.gz": 845173002,
+      "official-parent-r2-results.json": 845173269,
+      "official-parent-9519233d-license-notices-companion.proposed.zip": 845173356
+    },
     "old_derived_registry_imported": false
   },
   "variables": {
@@ -150,7 +156,7 @@
     "PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_SHA256": null
   },
   "secrets": {
-    "CI_V2_AUDIT_APP_PRIVATE_KEY": "required in approved Writer Environments; never in application",
+    "CI_V2_AUDIT_APP_PRIVATE_KEY": "existing repository Secret name verified; credential execution pending; never in application",
     "application_LLM_API_KEY": "server private EnvironmentFile only",
     "server_GITHUB_READ_TOKEN": "Selector only; never application startup"
   },
@@ -164,16 +170,22 @@
       "actions:read"
     ],
     "setup_app": "reuse installed grant; no expansion",
-    "github_actions_policy": "reader GET denied; supervisor verification required",
+    "github_actions_policy": "observed enabled, allowed_actions=all; unchanged",
     "default_GITHUB_TOKEN": "read; per-job privileges only as reviewed"
   },
   "blocking_inputs": [
-    "supervisor Writer ownership approval",
-    "actual protected resources/workflow IDs and live Owner observation",
-    "approved Root and benchmark transport/distribution route",
-    "actual merge-bound contracts and policy/deployment bindings",
-    "legacy-service auto-follow check before cutover",
-    "authorized server persistence and hosted acceptance"
+    "genuine initial Owner/governance observations and protected source review",
+    "approved synchronized bounded policies and final deployment/contracts",
+    "protected credential verification and fresh production generation-0 Registry",
+    "genuine scheduled publication, advancement and subsequent reuse acceptance",
+    "24/7 server installation/acceptance is deferred to a subsequent task"
   ],
-  "execution_authorized": false
+  "execution_authorized": false,
+  "configuration_verification": {
+    "status": "PASS",
+    "plan_sha256": "68e0be6bb45e93d9fb38150722ee17fb97a70f270edf4532b68e0e412f17d16c",
+    "repository_writes": 0,
+    "administrator_bypass_true_accepted": true,
+    "execution_authority_granted": false
+  }
 }

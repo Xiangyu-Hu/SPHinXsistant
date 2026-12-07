@@ -29,18 +29,22 @@ The revised four-operation plan was explicitly approved and its supported
 operations completed. Immutable Releases are enabled and repository Secret
 CI_V2_AUDIT_APP_PRIVATE_KEY exists; name existence is not Hosted credential
 validation. No environment or ruleset was recreated or overwritten.
-Actual administrator bypass was true on both environments; one-time supervisor
-UI saves must be read back as false. Automatic Environment reviewers stay empty;
+Administrator bypass true is explicitly accepted on both environments for
+exceptional administrative recovery. No supervisor UI save is required. The
+provisioner, credential verifier and both runtime gates now require true, while
+preserving all other checks. Automatic Environment reviewers stay empty;
 manual Audit review is not a routine publication/advancement dependency.
 
 All four switches remain false; no Actions dispatch/rerun or server change.
 Original Root Release 472176930 is published and immutable; all three asset
 IDs/digests and full download checks are recorded in ROOT_TRANSPORT.md. Protected
 Owner/policy observations and fresh production Genesis remain pending.
-This draft binds observed facts and compatibility fixes; it is not acceptance.
+Configuration verification now passes under the accepted true bypass profile,
+with zero planned operations and no conflicts. See ACCEPTED_ADMINISTRATOR_BYPASS.md.
+This draft binds observed facts and compatibility fixes; it is not Hosted acceptance.
 
-Setup tests: 108 pass, including true/missing/malformed GraphQL controls and
-original-digest safe resumption without duplicate Writer creation. The accepted
+Setup tests: 109 pass, including true/missing/malformed GraphQL controls and
+original-digest safe resumption without duplicate Writer creation. The 68 focused production gate/workflow tests and
 173 focused resilience tests and original B scientific/application evidence are
 retained. No scientific threshold or evaluator changed. The actual final runtime
 contract must be recomputed after complete reviewed resource/authority bindings.

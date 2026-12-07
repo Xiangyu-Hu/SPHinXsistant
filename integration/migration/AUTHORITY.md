@@ -58,10 +58,10 @@ the existing independent CI checks continue to enforce actual authority.
 
 - ci-v2-audit-writer: required reviewer exactly the actual Owner user ID;
   prevent_self_review=false, no wait timer, main branch only, administrator bypass
-  must be observed false. Original gate permits Owner self-review for this exact
+  must be observed true for exceptional administrative recovery. Original gate permits Owner self-review for this exact
   Owner-controlled sequence; do not change it as a convenience/security redesign.
 - ci-v2-automatic-writer: exactly branch_policy, no per-update reviewer/wait rule,
-  main only, bypass observed false. Per-update reviewer addition would conflict
+  main only, bypass observed true. Per-update reviewer addition would conflict
   with the existing automatic policy, not improve compatibility.
 - Audit-history Ruleset: active branch target refs/heads/ci-v2-authority-audit/*,
   no bypass actors; deletion/non_fast_forward/required_linear_history rules.

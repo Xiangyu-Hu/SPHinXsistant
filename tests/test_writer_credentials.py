@@ -13,6 +13,10 @@ spec=importlib.util.spec_from_file_location('verifier',Path(__file__).resolve().
 class CredentialTests(unittest.TestCase):
     def setUp(self):
         self.calls=[];self.change=None
+        # Explicit synthetic configured state; tracked production inputs stay unresolved.
+        fixture=v.resources();fixture.update(provisioning_verified=True,credential_observation_sha256='a'*64)
+        context=patch('src.production_destination.resources',return_value=fixture)
+        context.start();self.addCleanup(context.stop)
     def api(self,method,path,token,body=None):
         self.calls.append((method,path,token,body))
         if path.startswith('/repos/'+v.REPOSITORY+'/rulesets/'):
@@ -21,7 +25,7 @@ class CredentialTests(unittest.TestCase):
             if self.change=='hidden-bypass':result.pop('bypass_actors')
             if self.change=='changed-bypass':result['bypass_actors']=[{'actor_id':1}]
             return result
-        if path=='/app':return {'id':v.APP_ID,'slug':'sphinxsistant-audit-writer','permissions':v.PERMISSIONS}
+        if path=='/app':return {'id':v.APP_ID,'slug':'sphinxsistant-production-writer','permissions':v.PERMISSIONS}
         if path=='/app/installations/'+str(v.INSTALLATION_ID):
             r={'id':v.INSTALLATION_ID,'app_id':v.APP_ID,'account':{'id':v.OWNER_ID},'repository_selection':'selected','suspended_at':None,'permissions':deepcopy(v.PERMISSIONS)}
             if self.change=='extra-permission':r['permissions']['administration']='write'
@@ -48,17 +52,17 @@ class CredentialTests(unittest.TestCase):
         env={'WRITER_ENVIRONMENT':name,'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
             'GITHUB_REPOSITORY':v.REPOSITORY,'GITHUB_REPOSITORY_ID':str(v.REPOSITORY_ID),
             'GITHUB_ACTOR_ID':str(v.OWNER_ID),'GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_RUN_ATTEMPT':'1',
-            'GITHUB_REF':'refs/heads/ci-upstream-refresh','GITHUB_WORKFLOW_REF':v.REPOSITORY+'/'+v.WORKFLOW+'@refs/heads/ci-upstream-refresh',
+            'GITHUB_REF':'refs/heads/main','GITHUB_WORKFLOW_REF':v.REPOSITORY+'/'+v.WORKFLOW+'@refs/heads/main',
             'GITHUB_SHA':'a'*40,'GITHUB_WORKFLOW_SHA':'a'*40,'GITHUB_RUN_ID':'10','GH_TOKEN':'fixture-reader'}
         base='/repos/'+v.REPOSITORY
-        rows={base:{'id':v.REPOSITORY_ID,'owner':{'id':v.OWNER_ID},'default_branch':'ci-upstream-refresh'},
+        rows={base:{'id':v.REPOSITORY_ID,'owner':{'id':v.OWNER_ID},'default_branch':'main'},
             base+'/actions/runs/10/attempts/1':{'event':'workflow_dispatch','run_attempt':1,'head_sha':'a'*40,'path':v.WORKFLOW,'actor':{'id':v.OWNER_ID},'triggering_actor':{'id':v.OWNER_ID}},
-            base+'/git/ref/heads/ci-upstream-refresh':{'object':{'sha':'a'*40}},
-            base+'/environments/'+name:{'id':v.ENVIRONMENTS[name],'name':name,'can_admins_bypass':False,'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True},'protection_rules':[{'type':'branch_policy'}]},
-            base+'/environments/'+name+'/deployment-branch-policies?per_page=100':{'total_count':1,'branch_policies':[{'name':'ci-upstream-refresh','type':'branch'}]}}
-        for number,target,types in [(27770139,'ci-v2-authority-audit/*',['deletion','non_fast_forward','required_linear_history']),(27793434,'ci-upstream-refresh',['deletion','non_fast_forward','pull_request'])]:
+            base+'/git/ref/heads/main':{'object':{'sha':'a'*40}},
+            base+'/environments/'+name:{'id':v.ENVIRONMENTS[name],'name':name,'can_admins_bypass':True,'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True},'protection_rules':[{'type':'branch_policy'}]},
+            base+'/environments/'+name+'/deployment-branch-policies?per_page=100':{'total_count':1,'branch_policies':[{'name':'main','type':'branch'}]}}
+        for number,target,types in [(28926773,'ci-v2-authority-audit/*',['deletion','non_fast_forward','required_linear_history']),(28927013,'main',['deletion','non_fast_forward','pull_request'])]:
             rules=[{'type':k} for k in types]
-            if number==27793434:rules[-1]['parameters']={'required_approving_review_count':1,'require_code_owner_review':True,'dismiss_stale_reviews_on_push':True}
+            if number==28927013:rules[-1]['parameters']={'required_approving_review_count':1,'require_code_owner_review':True,'dismiss_stale_reviews_on_push':True}
             rows[base+'/rulesets/'+str(number)]={'id':number,'target':'branch','enforcement':'active','conditions':{'ref_name':{'include':['refs/heads/'+target],'exclude':[]}},'bypass_actors':[],'rules':rules}
         if name=='ci-v2-audit-writer':rows[base+'/environments/'+name]['protection_rules'].append({'type':'required_reviewers','reviewers':[{'type':'User','reviewer':{'id':v.OWNER_ID}}]})
         def call(method,path,token,body=None):
@@ -68,7 +72,7 @@ class CredentialTests(unittest.TestCase):
         _,rows,_=self.context()
         now=datetime.now(timezone.utc).replace(microsecond=0)
         return {'schema_version':1,'purpose':'CREDENTIAL_VERIFICATION_ONLY','repository':v.REPOSITORY,
-            'repository_id':v.REPOSITORY_ID,'observer':{'id':v.OWNER_ID,'login':'XiangruZhang007','repository_admin_observed':True},
+            'repository_id':v.REPOSITORY_ID,'observer':{'id':v.OWNER_ID,'login':'Xiangyu-Hu','repository_admin_observed':True},
             'source':'AUTHENTICATED_OWNER_CLI','reviewed_base_sha':'a'*40,
             'observed_at':(now-timedelta(minutes=1)).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'expires_at':(now+timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -81,10 +85,10 @@ class CredentialTests(unittest.TestCase):
         self.assertEqual(result['repository_data_write_authorization'],'NOT_GRANTED')
         self.assertTrue(all(r['bypass_observation']=='NOT_RETURNED_LIVE_BYPASS_UNVERIFIED' for r in result['bypass_visibility']))
     def test_null_bypass_is_not_missing_or_empty(self):
-        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/rulesets/27770139']['bypass_actors']=None
+        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/rulesets/28926773']['bypass_actors']=None
         with self.assertRaisesRegex(ValueError,'LIVE_BYPASS_ACTORS_CHANGED'):v.preflight(env,call,observation=self.observation())
     def test_changed_live_projection_blocks_before_key_access(self):
-        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/rulesets/27770139']['enforcement']='disabled'
+        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/rulesets/28926773']['enforcement']='disabled'
         with self.assertRaisesRegex(ValueError,'LIVE_RULESET_PROJECTION_CHANGED'):v.preflight(env,call,observation=self.observation())
     def test_stale_owner_observation_blocks(self):
         observation=self.observation();observation['observed_at']='2020-01-01T00:00:00Z';observation['expires_at']='2020-01-01T01:00:00Z'
@@ -115,14 +119,21 @@ class CredentialTests(unittest.TestCase):
         env,rows,call=self.context('ci-v2-audit-writer')
         rows['/repos/'+v.REPOSITORY+'/environments/ci-v2-audit-writer']['protection_rules']=[]
         with self.assertRaisesRegex(ValueError,'MANUAL_REVIEWER_MISMATCH'):v.preflight(env,call,observation=self.observation())
-    def test_admin_bypass_denies_key_access(self):
-        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/environments/ci-v2-automatic-writer']['can_admins_bypass']=True
-        with self.assertRaisesRegex(ValueError,'ENVIRONMENT_MISMATCH'):v.preflight(env,call,observation=self.observation())
+    def test_accepted_admin_bypass_requires_explicit_true_in_both_environments(self):
+        for name in v.ENVIRONMENTS:
+            for bad in (False,None,1,'true','missing'):
+                with self.subTest(environment=name,value=bad):
+                    env,rows,call=self.context(name)
+                    target=rows['/repos/'+v.REPOSITORY+'/environments/'+name]
+                    if bad=='missing':target.pop('can_admins_bypass')
+                    else:target['can_admins_bypass']=bad
+                    with self.assertRaisesRegex(ValueError,'ENVIRONMENT_MISMATCH'):
+                        v.preflight(env,call,observation=self.observation())
     def test_default_branch_bypass_rejected(self):
-        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/rulesets/27793434']['bypass_actors']=[{'actor_id':1}]
+        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/rulesets/28927013']['bypass_actors']=[{'actor_id':1}]
         with self.assertRaisesRegex(ValueError,'LIVE_BYPASS_ACTORS_CHANGED'):v.preflight(env,call,observation=self.observation())
     def test_stale_revision_rejected(self):
-        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/git/ref/heads/ci-upstream-refresh']['object']['sha']='b'*40
+        env,rows,call=self.context();rows['/repos/'+v.REPOSITORY+'/git/ref/heads/main']['object']['sha']='b'*40
         with self.assertRaisesRegex(ValueError,'STALE_PROTECTED_REVISION'):v.preflight(env,call,observation=self.observation())
     def test_key_signing_uses_anonymous_memory_and_no_inherited_credentials(self):
         observed = []

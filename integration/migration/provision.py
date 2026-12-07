@@ -343,7 +343,7 @@ def desired(intent):
         need(type(writer.get('app_id')) is int and writer['app_id']>0 and type(writer.get('installation_id')) is int and writer['installation_id']>0,'OBSERVED_WRITER_IDS_REQUIRED')
         need(writer.get('owner_control_confirmed') is True,'OWNER_CONTROLLED_WRITER_REQUIRED')
         for name in ENVIRONMENTS:
-            policy={'wait_timer':0,'can_admins_bypass':False,'prevent_self_review':False,'reviewers':[],
+            policy={'wait_timer':0,'can_admins_bypass':True,'prevent_self_review':False,'reviewers':[],
                     'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True}}
             if name=='ci-v2-audit-writer':policy['reviewers']=[{'type':'User','id':IDENTITY['owner_id']}]
             out['environments'][name]={'policy':policy,'branches':[{'name':IDENTITY['default_branch'],'type':'branch'}]}
@@ -443,7 +443,7 @@ def make_plan(obs,intent):
     if intent.get('configure_writer'):
         blockers+=['Owner-controlled App install/key availability and live writer credential workflow verification are required.',
           'Actual App/install/Environment/Ruleset IDs and governance observations must be bound to the independently reviewed successor packet.',
-          'For each writer Environment, Owner must disable administrator bypass in the UI if not already disabled. The documented REST request does not expose this field; read-only/live gates must still observe false.']
+          'Administrator bypass true is the accepted production configuration on both writer Environments for exceptional administrative recovery. Preserve the existing reviewer and main-only branch policies; no UI save is required.']
     plan={'schema_version':1,'created_at':now(),'expires_at':(dt.datetime.now(dt.timezone.utc)+dt.timedelta(hours=2)).isoformat(),
       'identity':IDENTITY,'observation':obs,'intent':intent,'desired':want,'operations':ops,'conflicts':conflicts,
       'required_permissions':['Administration:write (Environment/Rulesets)','Variables:write','Secrets:write (conditional)',
@@ -470,7 +470,7 @@ def current_value(obs,op):
 def environment_intermediate(actual,target):
     if actual==MISSING:return False
     # REST documents no can_admins_bypass write parameter. Never invent one or
-    # interpret its omission as false; retain the manual protection requirement.
+    # infer its value from omission. Verify the accepted true value by readback.
     a=deepcopy(actual['policy']);b=deepcopy(target['policy'])
     a.pop('can_admins_bypass',None);b.pop('can_admins_bypass',None)
     return a==b and actual['branches'] in ([],target['branches'])

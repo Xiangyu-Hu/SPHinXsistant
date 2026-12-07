@@ -37,7 +37,7 @@ def observe(project,config,policy,client,*,token=False):
     # An automatic policy is not a per-update Environment approval. The existing
     # required-reviewer setup therefore cannot silently enable unattended writes.
     need(environment.get('id')==policy['writer_environment_id'] and environment.get('name')==policy['writer_environment']
-         and environment.get('can_admins_bypass') is False
+         and environment.get('can_admins_bypass') is True
          and isinstance(environment.get('protection_rules'),list)
          and len(environment['protection_rules'])==1
          and environment['protection_rules'][0].get('type')=='branch_policy'

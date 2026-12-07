@@ -33,9 +33,9 @@ to execute remote changes. Temporary Setup and permanent Writer are different Ap
    provision the key for an unprotected ID-discovery/bootstrap workflow.
 5. Review the exact destination source, observed resource IDs, governance/policy
    subjects and renewed validity period. Complete genuine Owner approvals and
-   the approved hosted credential-verification Environment gates. Disable
-   administrator bypass in each required Environment UI if live verification
-   still finds it enabled (up to two saves). Keep the existing review profile;
+   the approved hosted credential-verification Environment gates. Retain
+   administrator bypass true in both Environments for exceptional administrative
+   recovery. No UI save is required. Keep the existing review profile;
    do not add per-update approval to the automatic writer as a substitute.
 
 The operator prepares the source/configuration packet and collects supported

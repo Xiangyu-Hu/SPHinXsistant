@@ -40,8 +40,8 @@ implementations. No permission escalation, broad PAT fallback, silent retry or
 fabricated successful response occurs if GitHub rejects an operation.
 
 The documented Environment update body still lacks an administrator-bypass write
-field. Up to two professor UI saves may be required; absent/true remains PARTIAL,
-never false. Some API permission summaries categorize environment operations
+field. Production explicitly accepts and retains true on both Environments; no
+UI save is required. Missing/malformed values are never inferred as true. Some API permission summaries categorize environment operations
 under Environments, while individual create/branch-policy endpoints require
 Administration. Both configured grants are retained without broadening; actual
 new narrowed write profiles remain untested against real write endpoints in this
