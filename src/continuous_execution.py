@@ -209,7 +209,7 @@ def _archive_policy(policy):
          'INVALID_ARCHIVED_POLICY')
     need(all(type(policy[k]) is type(v) and policy[k] == v for k, v in c.RESTRICTIONS.items()),
          'CHANGED_RESTRICTIONS')
-    need(scope._time(policy['valid_from']) < scope._time(policy['expires_at']), 'INVALID_POLICY_INTERVAL')
+    scope.policy_interval(policy['valid_from'], policy['expires_at'])
     need(type(policy['max_advance_commits']) is int and 1 <= policy['max_advance_commits'] <= 4096
          and isinstance(policy['upstreams'], dict) and set(policy['upstreams']) == set(c.SOURCES)
          and isinstance(policy['eligible_parents'], list) and 0 < len(policy['eligible_parents']) <= 16,

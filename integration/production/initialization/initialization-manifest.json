@@ -1,0 +1,100 @@
+{
+  "automation_enabled": false,
+  "configuration_observation": {
+    "actual_principal": {
+      "account_id": 37415154,
+      "app_id": 5923576,
+      "installation_id": 185841688,
+      "kind": "GitHubAppInstallation",
+      "repository_id": 1375879845,
+      "repository_selection": "selected"
+    },
+    "credential_authorization": "NOT_GRANTED",
+    "evidence_sha256": "a5b91b5b8ef8896a7d6b1f00f1f691ccf0b9a1e5ab83a22ac79cb3d7ae0d37d9",
+    "observed_at": "2026-12-07T11:24:15Z",
+    "owner_identity_claimed": false,
+    "source": "AUTHENTICATED_SETUP_INSTALLATION"
+  },
+  "genesis": {
+    "blobs": {
+      "lineage.json": {
+        "bytes": 306,
+        "git_oid": "f9fb7de264a5f66e682b68ad40ac397ce8131d43",
+        "sha256": "6a0874131695d871c305d3b3628418ca78147e0d201183191787562051bc64b9"
+      },
+      "registry.json": {
+        "bytes": 3017,
+        "git_oid": "ead1f42b8d3d53cb2a36c3c91f4ffedbab24a16a",
+        "sha256": "cc7dd067fe9f14deffeff732dc31ad31c1d598a848b5ce40a30a7aec2b5d249d"
+      }
+    },
+    "commit_request": {
+      "author": {
+        "date": "2000-01-01T00:00:00Z",
+        "email": "ci-v2-policy-writer@users.noreply.github.com",
+        "name": "CI V2 Policy Writer"
+      },
+      "committer": {
+        "date": "2000-01-01T00:00:00Z",
+        "email": "ci-v2-policy-writer@users.noreply.github.com",
+        "name": "CI V2 Policy Writer"
+      },
+      "message": "CI V2 derived Parent genesis 0f92b93400f2c188fa8bf718a24c863f693c6612577e20c33520402124b35fdc",
+      "parents": [],
+      "tree": "833db252ee3e253748af80c642e8133c2f2e9ac3"
+    },
+    "entries": [],
+    "expected_commit": "af36c01ca02ce6b7d1d101fe9b19e34c852602cc",
+    "expected_tree": "833db252ee3e253748af80c642e8133c2f2e9ac3",
+    "generation": 0,
+    "ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
+    "ref_request": {
+      "ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
+      "sha": "af36c01ca02ce6b7d1d101fe9b19e34c852602cc"
+    },
+    "root_revision": "cfe7fabf664c4e051a6d468135c50723ee22cc5f",
+    "scope_sha256": "923433fbd7e23272c3ca4707cd07985f5149eba4b0e98dbd573c57334e631617",
+    "status": "PLANNED_NOT_CREATED",
+    "tree_request": {
+      "tree": [
+        {
+          "content": "{\"entries\":[],\"kind\":\"DERIVED_PARENT_LINEAGE_V1\",\"root_policy_sha256\":\"923433fbd7e23272c3ca4707cd07985f5149eba4b0e98dbd573c57334e631617\",\"root_registry_sha256\":\"cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e\",\"root_revision\":\"cfe7fabf664c4e051a6d468135c50723ee22cc5f\",\"schema_version\":1}\n",
+          "mode": "100644",
+          "path": "lineage.json",
+          "type": "blob"
+        },
+        {
+          "content": "{\"baselines\":{\"official-research-parent-9519233d\":{\"build_policy_path\":\"configs/ci_v2_initial_parent_build_policy.json\",\"build_policy_sha256\":\"7a8fab3e2011a4ab98c854820db800b6f246428d128a0707eb78469ad8704284\",\"expected_reference_sha256\":\"2383dfa9a158c7376186f9874311c6592c18da739cf322f0e7456681e09a7f73\",\"reference\":{\"accepted_package_schema\":2,\"authorization\":{\"automatic_research_approval\":false,\"experiment_id\":\"P2-official-master-P4.1-20261118T140923Z-qtma61j8\",\"production_promotion\":\"NOT_AUTHORIZED\",\"research_only\":true,\"scope\":\"ISOLATED_RESEARCH_PARENT_REUSE\",\"type\":\"EXPLICIT_RESEARCH_BASELINE_REUSE\"},\"build_fingerprint\":\"7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8\",\"corpus_sha256\":\"280c1577e2821584e72219324513a7e290b53b0022f913f71545a3d40d45fe83\",\"manifest_sha256\":\"a248b6bd55004d5fe04a56051a8ed5fb79ba57ea51d1562467ac38969ad26343\",\"node_id\":\"sha256-9519233d556d62ae8660d340a8f9792d3058c44ec6d975864f3b1a1619e23767\",\"notices\":{\"baseline_id\":\"sha256-9519233d556d62ae8660d340a8f9792d3058c44ec6d975864f3b1a1619e23767\",\"parent_transport_sha256\":\"eccea7dbf5d51f4eff97c45e8fbe781a54ae7c4b6e582999e1a81c4c3a6e9b5c\",\"schema_version\":1,\"sha256\":\"d05bb4049c5baa7aab766478b4efd9c967319eeb599397ff5e45defbcf73cfdd\",\"storage\":{\"asset_id\":845173356,\"asset_name\":\"official-parent-9519233d-license-notices-companion.proposed.zip\",\"asset_size\":13738,\"immutable_required\":true,\"kind\":\"GITHUB_PRIVATE_RELEASE_ASSET\",\"release_id\":472176930,\"repository\":\"Xiangyu-Hu/SPHinXsistant\",\"repository_id\":1375879845,\"tag\":\"ci-v2-official-research-parent-9519233d\"}},\"package_checksum\":\"c7a23c15cace0f228214b448aafd5241427723f3a9c72283c2bbc39034133823\",\"package_format\":\"schema2-research-baseline\",\"parent_rows_sha256\":\"eecd520a498e95299ce9a8287bbfc83afa1a2829331ec690eccd559ebfcea6c3\",\"parent_rows_storage\":{\"asset_id\":845173269,\"asset_name\":\"official-parent-r2-results.json\",\"asset_size\":6650350,\"immutable_required\":true,\"kind\":\"GITHUB_PRIVATE_RELEASE_ASSET\",\"release_id\":472176930,\"repository\":\"Xiangyu-Hu/SPHinXsistant\",\"repository_id\":1375879845,\"tag\":\"ci-v2-official-research-parent-9519233d\"},\"schema_version\":3,\"source_state\":\"sha256-9013cc571e08106083c47b8c68b93c22c85f0aef427c12fd1443b839c8fbea6e\",\"storage\":{\"asset_id\":845173002,\"asset_name\":\"official-research-parent-9519233d.tar.gz\",\"asset_size\":30846205,\"immutable_required\":true,\"kind\":\"GITHUB_PRIVATE_RELEASE_ASSET\",\"release_id\":472176930,\"repository\":\"Xiangyu-Hu/SPHinXsistant\",\"repository_id\":1375879845,\"tag\":\"ci-v2-official-research-parent-9519233d\"},\"transport_sha256\":\"eccea7dbf5d51f4eff97c45e8fbe781a54ae7c4b6e582999e1a81c4c3a6e9b5c\",\"upstreams\":{\"SPHinXsim\":\"c4a98ca45496c5d617379f7c08d5053d49d6e20b\",\"SPHinXsys\":\"64d6069f7469c4171f7807e7e3118a6d7dee06a5\"}}}},\"note\":\"Original qualified Root with observed immutable same-repository public asset locators. Transport provisioning only; production policy, Owner observations, fresh Genesis and execution authorization remain separate.\",\"schema_version\":2,\"status\":\"P2_BOOTSTRAP_CONFIGURED\"}\n",
+          "mode": "100644",
+          "path": "registry.json",
+          "type": "blob"
+        }
+      ]
+    }
+  },
+  "hosted_credentials_verified": false,
+  "kind": "PROPOSED_INITIALIZATION_NOT_AN_APPROVAL",
+  "native_contract_sha256": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+  "owner_approval": null,
+  "policy_validity": "UNTIL_PROTECTED_REPLACEMENT_OR_REVOCATION; expires_at=null; no calendar renewal",
+  "repository": "Xiangyu-Hu/SPHinXsistant",
+  "repository_id": 1375879845,
+  "schema_version": 1,
+  "scientific_components": {
+    "admission": "bec0e26fda36ab75980bc2a787ba9edbf9ce35e956e78a6da067f9616f40b7b0",
+    "benchmark": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+    "construction": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+    "evaluation": "587a6e4ff88bad6a9f15471b237d2fb9267c6f42b596bcfb6412c23a744576ff",
+    "retrieval": "1b21c01ef077549c60ba17109cc9381d1172b6e483c707c146cb7d80bcaa3f6d"
+  },
+  "server_operation": false,
+  "source_files": {
+    "configs/ci_v2_credential_ruleset_observation.json": "ff49f4e149042f384cbb246390300603d3b102be4c3b6fcc629b0f8c7560deba",
+    "configs/ci_v2_production_lifecycle_policy.json": "d229942befa97eea41a09f6730e43466b7a791288aab404efc24dd5237113aa7",
+    "configs/ci_v2_production_owner_policy.json": "941f6606261a09ffaa5774b9fa469b5d64d48adf7157b1b152f525dfaab26696",
+    "configs/ci_v2_production_runtime_observation.json": "dc81bff1a0bd96dc57eefa0925fc32356954aa23ced1c58c3f4ae4494709f331",
+    "configs/ci_v2_production_scheduled_policy.json": "bbc66e9711090c1be425e6428a475e6dbfbf3d73b8b46fcc668b0fe697ebda5d",
+    "configs/ci_v2_production_source_policy.json": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
+    "configs/production_resources.json": "6fe5537a0237fd91d2e6105e431b61caaf370d0db5c07c881179912b6d4890bb"
+  }
+}

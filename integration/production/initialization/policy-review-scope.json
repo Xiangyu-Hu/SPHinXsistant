@@ -9,12 +9,13 @@
   "all_switches_currently": "false",
   "bounds": {
     "max_advance_commits": 4096,
-    "max_generations": 512
+    "max_generations": 512,
+    "rationale": "Existing bounded lineage traversal and per-upstream construction work; implementation capacity guards, not GitHub authorization or scientific thresholds."
   },
   "credential_workflow": {
     "id": 443995323,
+    "manual_audit_initialization_verification_required": false,
     "matrix": [
-      "ci-v2-audit-writer",
       "ci-v2-automatic-writer"
     ],
     "owner_first_attempt_dispatch_required": true,
@@ -60,17 +61,13 @@
   "schema_version": 1,
   "server_changes_authorized": false,
   "validity": {
-    "automatic_renewal": false,
-    "credential_expiry_is_not_a_recurring_runtime_gate": true,
-    "credential_only_observation_hours": 6,
-    "duration_days": 365,
-    "start": "GENUINE_OWNER_OBSERVATION_TIME",
-    "synchronized": [
-      "continuous-source",
-      "scheduled-construction",
-      "automatic-lifecycle",
-      "runtime-owner-observation"
-    ]
+    "calendar_renewal_required": false,
+    "credential_snapshot_ttl_required": false,
+    "expires_at": null,
+    "local_owner_cli_required": false,
+    "meaning": "UNTIL_PROTECTED_REPLACEMENT_OR_REVOCATION",
+    "owner_evidence": "Protected CODEOWNER PR approval and live API-verified Owner workflow_dispatch; Setup is only configuration evidence",
+    "start": "2026-12-07T11:24:15Z"
   },
   "workflow": {
     "id": 443995324,

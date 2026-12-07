@@ -8,8 +8,9 @@ Writer remains App 6026750 / installation 188308400, Contents write/Metadata rea
 Actual Environment IDs: audit 29843114497; automatic 29843156580.
 Actual ruleset IDs: history 28926773; Writer 28926808; source 28927013.
 These IDs came from authenticated live reads, not local fixture values.
-The tracked manifest remains provisioning_verified=false and has no invented
-Owner-observation pin. No execution/Policy/Genesis authority is granted here.
+The review proposal now records provisioning_verified=true and the raw pin of
+the actual Setup App configuration snapshot. It does not claim an Owner session,
+Policy approval, hosted credential verification or Genesis creation.
 
 The initial seven-operation plan was approved. Its environments were created with
 supported fields and main-only branches, and all three rulesets were created.
@@ -38,7 +39,9 @@ manual Audit review is not a routine publication/advancement dependency.
 All four switches remain false; no Actions dispatch/rerun or server change.
 Original Root Release 472176930 is published and immutable; all three asset
 IDs/digests and full download checks are recorded in ROOT_TRANSPORT.md. Protected
-Owner/policy observations and fresh production Genesis remain pending.
+Owner protected Policy approval, hosted verification and fresh production
+Genesis remain pending. See initialization/SUPERVISOR_REVIEW.md; no CLI evidence
+or initial manual Audit approval is required.
 Configuration verification now passes under the accepted true bypass profile,
 with zero planned operations and no conflicts. See ACCEPTED_ADMINISTRATOR_BYPASS.md.
 This draft binds observed facts and compatibility fixes; it is not Hosted acceptance.

@@ -29,11 +29,10 @@ def validate(value, config, *, current=True):
          and value['automatic_registration'] is False and type(value['publication_enabled']) is bool, 'CHANGED_SCHEDULED_RESTRICTIONS')
     need(isinstance(value['release_prefix'], str)
          and re.fullmatch('[a-z][a-z0-9-]{0,39}', value['release_prefix']), 'INVALID_COMPLETION_NAMESPACE')
-    start, end = scope._time(value['valid_from']), scope._time(value['expires_at'])
-    need(start < end, 'INVALID_SCHEDULED_POLICY_INTERVAL')
+    scope.policy_interval(value['valid_from'], value['expires_at'])
     if current:
         from datetime import datetime, timezone
-        need(start <= datetime.now(timezone.utc) < end, 'SCHEDULED_POLICY_NOT_CURRENT')
+        need(scope.policy_current(value['valid_from'], value['expires_at']), 'SCHEDULED_POLICY_NOT_CURRENT')
     return value
 
 

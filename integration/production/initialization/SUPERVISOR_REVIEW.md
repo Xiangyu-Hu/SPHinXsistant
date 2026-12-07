@@ -1,55 +1,48 @@
-# One coordinated production initialization session
+# Production initialization through GitHub
 
-**Preparation only.** Genuine Owner observations are the next missing input.
-Final PR approval follows after the operator replaces all observation-dependent
-placeholders. No provisioning, App verification, source cutover, Secret entry,
-Root publication or server operation needs repeating.
+The previous request to run a local Owner collector is superseded. No local
+Python, CLI authentication, JSON transfer, six-hour coordination window, annual
+policy renewal or initial Audit approval is required for the selected route.
+Completed provisioning, App verification, source cutover and Root publication
+remain accepted and are not repeated.
 
-The proposed single Policy decision is in [policy-review-scope.json](policy-review-scope.json):
-365 days from the genuine Owner observation, synchronized across source,
-scheduled construction, lifecycle and runtime governance; no automatic renewal;
-existing bounds of 512 generations and 4,096 upstream commits. Preserve Practical
-C and PASS_WITH_WARNINGS eligibility, Full Parity, integrity and scientific checks.
-Retain both administrator-bypass settings as true, main-only branches, the Audit
-supervisor reviewer and the automatic Environment without reviewers. Existing
-Owner-managed risk acknowledgements are listed explicitly in the scope file.
+The final source contains the exact configuration snapshots, source/Owner/
+scheduled/lifecycle policies and planned generation-0 objects. Snapshots identify
+Setup App 5923576 / installation 185841688 as the actual observer, **not the Owner**.
+The protected PR approval supplies the Owner's policy decision; the later workflow
+supplies authenticated live Owner dispatch and hosted credential evidence.
+The resource flag provisioning_verified=true records accepted configuration only.
+It is not a hosted credential check, policy approval or activation.
 
-| Supervisor action / exact purpose | Why supervisor involvement is necessary | Exact page or operation | Expected content / result | Frequency |
+Review [initialization-manifest.json](initialization-manifest.json), SHA-256
+`a499fcf8164e129e11124b97f85757f029a85f9dfd501102bd306b69c799533b`. Its proposed fresh data ref is
+`refs/heads/ci-v2-authority-audit/derived-parent-state-v2`, expected parentless commit
+`af36c01ca02ce6b7d1d101fe9b19e34c852602cc`, generation 0 and no entries. **These objects have not been created remotely.**
+Source policies explicitly use expires_at=null: valid until protected replacement
+or revocation, with current live projection/token/context checks retained. Keep
+512 accepted generations and at most 4096 upstream commits per source transition
+as existing work bounds. [Constraint review](CONSTRAINT_REVIEW.md) explains why.
+
+| Supervisor action and purpose | Why authorization is needed | Exact page / operation | Expected approval content or result | Frequency |
 | --- | --- | --- | --- | --- |
-| 1. Collect the two genuine Owner observations | Existing validators require AUTHENTICATED_OWNER_CLI, Owner 37415154 and actual administration. Setup/student observations cannot satisfy this identity. | Run the command below in a clean checkout of the exact preparation commit, using the supervisor's existing gh session. GETs only, plus the existing fixed GraphQL query when needed. | Return credential-observation.json, runtime-observation.json and provenance.json. No key/token/password. This records facts and does not approve Policy. | Once for initialization. Credential snapshot lasts six hours; recollect only if it expires before initial verification or protected inputs change. Runtime observation has the reviewed long interval. |
-| 2. Approve final source, Policy, planned Genesis and conditional activation together | Source ruleset 28927013 requires CODEOWNER @Xiangyu-Hu. Its protected review can cover all initial Policy subjects together. | [PR #8 Files changed](https://github.com/Xiangyu-Hu/SPHinXsistant/pull/8/files) -> Review changes -> Approve, after genuine observations, actual dates/hashes and Genesis manifest are present and PR is ready. | Use the combined text below with the actual final head and manifest SHA. The operator performs the ordinary protected merge with merge_method=merge and that exact approved head. Do not approve current placeholders. | Initial review. Later protected Policy changes, expiry or capacity renewal are exceptional; no per-Candidate review. |
-| 3. Start hosted Writer credential verification | Existing workflow/preflight requires the real dispatch and triggering actor to be Owner 37415154, first attempt, protected main. Student dispatch cannot satisfy it. | [Writer Credential Verification](https://github.com/Xiangyu-Hu/SPHinXsistant/actions/workflows/ci_v2_writer_credentials.yml) -> Run workflow -> main, after the operator reports merged source and temporary preparation switch ready. | No inputs; return the new run URL. Verifies the existing Secret, Writer scope and token revocation without corpus/Registry/server writes. Do not dispatch the upstream maintenance workflow. | Once for initialization; later only credential rotation/recovery or a genuinely corrected failed verification. |
-| 4. Approve the credential run's Audit job | Preserved ci-v2-audit-writer requires the supervisor reviewer. The automatic matrix job has no reviewer. | On the exact new run: Review deployments -> ci-v2-audit-writer -> Approve and deploy. Its run-specific URL exists only after action 3. No Environment setting change. | Comment: “Approve initial read-only Writer credential verification on this reviewed main SHA; no corpus publication, Parent advancement or server deployment.” | Once for initialization or exceptional credential recovery. Routine maintenance never depends on this Environment. |
+| Approve final source, Policy, exact planned Genesis and conditional activation together | Actual source ruleset 28927013 requires CODEOWNER @Xiangyu-Hu. This is the one initial policy decision, using GitHub authentication. | [PR #8 Files changed](https://github.com/Xiangyu-Hu/SPHinXsistant/pull/8/files) → Review changes → Approve, authenticated as Xiangyu-Hu. | Use the text below, substituting the current reviewed PR head shown by GitHub. Operator uses the ordinary protected merge with that head and merge_method=merge. No bypass or separate Owner CLI evidence. | One initialization review. Future protected source/Policy changes remain protected; routine corpus maintenance requires no PR review. |
+| Verify the existing hosted Writer credential | The retained verifier requires actual Owner actor and triggering actor 37415154 on first-attempt workflow_dispatch, current protected main, main-only automatic Environment and exact existing App scope. GitHub itself generally requires write permission to dispatch; the Owner restriction is this retained initialization safeguard. | After the operator confirms the merge and temporary preparation switch: [Writer Credential Verification](https://github.com/Xiangyu-Hu/SPHinXsistant/actions/workflows/ci_v2_writer_credentials.yml) → Run workflow → main. No inputs. | Return the new run URL. The single automatic Environment job verifies the existing repository Secret, narrow installation/token scope, current rule projection and token revocation. No corpus/Registry/server writes. Do not dispatch upstream maintenance. | Once at initialization; later only credential rotation or exceptional recovery. No routine dispatch or Environment approval. |
 
-Use the exact preparation head printed in the operator packet:
+Combined PR approval text:
 
-```bash
-python3 -B integration/production/initialization/collect_owner_observation.py \
-  --review-head EXACT_CURRENT_PREPARATION_HEAD \
-  --runtime-days 365 \
-  --output /tmp/sphinxsistant-owner-initialization
-```
+> I approve final PR #8 head HEAD_SHA and initialization manifest
+> a499fcf8164e129e11124b97f85757f029a85f9dfd501102bd306b69c799533b, including explicit validity until protected replacement/revocation,
+> 512-generation/4096-commit work bounds, unchanged Practical C scientific
+> requirements, and the listed Owner-managed governance risks. I approve the
+> manifest's exact fresh generation-0 ref and objects. Preserve administrator
+> bypass true, both reviewer/branch profiles and minimal Writer scope. After
+> protected merge, genuine hosted credential verification, exact external
+> binding-plan approval and verified Genesis readback, enable only the three
+> Strict routine switches and keep preparation false. No server changes.
 
-Coordinate the session so source materialization, final review and credential
-verification finish within the existing six-hour credential window. That window
-is not a six-hour runtime renewal requirement. The same read supplies both formats.
-A different bounded duration can be chosen before final approval.
-
-Combined final approval text, after actual subjects exist:
-
-> I approve final PR #8 head HEAD_SHA and initialization manifest MANIFEST_SHA256,
-> including its materialized 365-day synchronized production policies,
-> 512-generation/4096-commit bounds, unchanged Practical C scientific requirements
-> and listed Owner-managed risk acknowledgements. I approve only the fresh
-> destination generation-0 data ref and exact canonical Genesis shown there.
-> Preserve administrator bypass true, existing reviewer/branch profiles and
-> minimal Writer scope. After protected merge, genuine hosted credential
-> verification, exact binding-plan approval and verified Genesis readback, enable
-> only the three Strict routine switches and keep preparation false. No automatic
-> authority renewal or server modification.
-
-The [operator continuation](OPERATOR_CONTINUATION.md) specifies all remaining
-operations and dependencies. A separate exact plan for four authority Variables
-must be generated after the actual merge; its approval can come from the current
-operator/user and is **not another supervisor-only approval**. No unknown plan
-SHA is approved by this text. There is no separate initial manual Audit bootstrap.
+No manual Audit job is used to initialize the routine path. Its Environment and
+supervisor reviewer remain unchanged for exceptional operations. The later exact
+four-Variable binding plan needs approval under the existing provisioner, but the
+current user can approve it; this is **not another supervisor-only authorization**.
+That plan's actual merge-dependent SHA will be provided after the protected merge.
+No unknown plan is preapproved here. See [operator continuation](OPERATOR_CONTINUATION.md).

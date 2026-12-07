@@ -1,48 +1,29 @@
-# Initial production authority review boundary
+# Production initialization review boundary
 
-Use the consolidated [supervisor package](initialization/SUPERVISOR_REVIEW.md)
-and [operator continuation](initialization/OPERATOR_CONTINUATION.md). They collect
-both existing Owner observation formats in one session and combine final source,
-Policy, planned data Genesis and conditional activation into one protected review.
-Current placeholders remain non-loadable; no actual Owner approval is asserted.
+Completed provisioning, accepted administrator bypass=true, App scope verification,
+source import/cutover and immutable Root Release 472176930 are preserved. No replay
+of these operations is required. Both reviewer profiles and main-only branches
+remain unchanged. Configuration snapshots now identify the actual Setup App and
+pin the accepted observations; provisioning_verified=true records these facts.
+It does not grant Owner approval or claim hosted credentials were tested.
 
-Completed: approved source import/cutover; two environments and three rulesets;
-immutable-release enablement; existing Writer repository Secret name; App scope
-preflight; public immutable original Root Release 472176930 and complete download
-verification; frozen benchmark checkout. No environment/ruleset was recreated.
+The selected production policies and exact planned fresh generation-0 manifest
+are materialized in source for one protected Owner review. No local Owner CLI,
+six-hour snapshot window, annual renewal or initial manual Audit approval is
+required. Explicit expires_at=null means until protected replacement/revocation.
+Existing 512-generation/4096-upstream-commit work bounds remain. Scientific
+algorithms/fingerprints, Practical C numbers, Full Parity and integrity checks
+remain unchanged. Historical v1 observation and finite-policy behavior remain.
 
-Configuration verification passes with administrator bypass true on both
-environments, explicitly accepted for exceptional administrative recovery. No UI
-save is required. The automatic environment has no required reviewer. This draft
-keeps provisioning_verified=false and does not invent an Owner-observation pin.
+Follow initialization/SUPERVISOR_REVIEW.md: one actual CODEOWNER approval on final
+PR #8, then one Owner web dispatch after ordinary protected merge/bindings. The
+verifier checks actual Owner actor/triggering actor, first attempt, current main,
+automatic Environment and existing narrow Writer capability/token revocation.
+The actual merge-dependent external binding plan still requires its exact SHA
+approval; the current user can approve it without a second supervisor review.
 
-Actual new Root locators and reference digest are in ROOT_TRANSPORT.md and
-configs/ci_v2_production_root_registry.json. The production admission reference
-copy changes only the external Root pin; all Step 98.9 witnesses/predicates and
-Practical C numerical conditions remain intact. Historical reference/Registry
-files are preserved as historical inputs, not selected production state.
-
-Remaining initial authority inputs are genuine supervisor/Owner observations,
-actual protected source review, approved synchronized bounded source/construction/
-lifecycle/governance validity, final reviewed contracts/deployment bindings and
-fresh generation-0 Registry. The one-year synchronized interval is a proposed
-initial review choice only, not an already approved policy or automatic renewal.
-No old derived G1 or completed audit transaction is imported. Do not initialize
-Genesis from unresolved inputs or treat this document as an approval packet.
-
-Use the existing authority/contract/Registry builders after real reviewed inputs
-exist. The stored Setup App observation is an installation observation; it is not
-relabeled AUTHENTICATED_OWNER_CLI and does not manufacture an Owner decision.
-Protected credential verification and genuine scheduled acceptance have not run.
-No new workflow, governance service or unprotected key-discovery route is added.
-
-The initial credential-only observation's six-hour bound is separate from the
-routine runtime governance window. The actual automatic path uses the synchronized
-approved runtime policy/evidence interval; there is no six-hour per-update Owner
-approval gate. Routine Audit writes run under ci-v2-automatic-writer in the same
-scheduled transaction. Manual Audit review remains exceptional, not an updater.
-
-Keep all four switches false until initialization has been independently verified.
-No Actions dispatch or 24/7 server change occurred. SERVER.md and the inert service/
-config templates remain the handoff for a subsequent explicitly authorized server
-installation/acceptance. Preserve both existing host directories and processes.
+Until protected review, hosted credential proof, exact final bindings and remote
+Genesis readback pass, all four switches remain false. Planned Genesis is not
+created state; no old test G1 or completed Audit is imported. No Actions dispatch,
+24/7 server change or extra spending occurred during preparation. See the
+constraint review and operator continuation for the exact dependencies and risks.

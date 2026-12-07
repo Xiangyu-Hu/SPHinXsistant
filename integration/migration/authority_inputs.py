@@ -21,11 +21,11 @@ def collect(observation,intent):
           'successor_ci_revision':None,'successor_application_revision':None},
        'governance_observation':None,'owner_approval_records':None,'hosted_acceptance':None,
        'policy_renewal':{'previous_expiry':'2026-12-09T00:00:00Z','new_valid_from':None,'new_expires_at':None,
-          'instruction':'Use existing bounded policy validators and genuine Owner review; no clock override or fabricated renewal.'},
+          'instruction':'Use current explicit policy validity and genuine protected Owner review; null expiry means until revocation, never a clock override or automatic rewrite.'},
        'destination_variables_sha256':{name:p.bytehash(value) for name,value in desired['variables'].items()},
        'unresolved':['Independently review successor source contracts and all affected hash dependencies.',
           'Bind actual workflow IDs/revisions, protected Environment/ruleset IDs, App/install identity and immutable approved asset locators.',
-          'Generate genuine Owner-governance observation using existing scripts, with actual scope and validity.',
+          'Use actual scoped configuration evidence, accurately labelled with its authenticated principal, pinned by protected Owner policy review.',
           'Obtain actual existing Owner approvals/admission and hosted evidence. Setup observations are not those approvals.']}
     return inputs
 

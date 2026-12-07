@@ -1,0 +1,123 @@
+{
+  "default_branch": "main",
+  "default_ruleset_id": 28927013,
+  "expires_at": null,
+  "history_ruleset_id": 28926773,
+  "kind": "SETUP_RUNTIME_RULESET_OBSERVATION_V2",
+  "observed_at": "2026-12-07T11:24:15Z",
+  "observer": {
+    "account_id": 37415154,
+    "app_id": 5923576,
+    "installation_id": 185841688,
+    "kind": "GitHubAppInstallation",
+    "repository_id": 1375879845,
+    "repository_selection": "selected"
+  },
+  "owner_id": 37415154,
+  "provisioning_observation_sha256": "a5b91b5b8ef8896a7d6b1f00f1f691ccf0b9a1e5ab83a22ac79cb3d7ae0d37d9",
+  "purpose": "RUNTIME_GOVERNANCE_POLICY_INPUT",
+  "repository": "Xiangyu-Hu/SPHinXsistant",
+  "repository_id": 1375879845,
+  "reviewed_base_sha": "ef7f3c53803cb81b47a38767e2e28506b2609b99",
+  "rulesets": [
+    {
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/ci-v2-authority-audit/*"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "id": 28926773,
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "required_linear_history"
+        }
+      ],
+      "target": "branch"
+    },
+    {
+      "bypass_actors": [
+        {
+          "actor_id": 6026750,
+          "actor_type": "Integration",
+          "bypass_mode": "always"
+        }
+      ],
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/ci-v2-authority-audit/*"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "id": 28926808,
+      "rules": [
+        {
+          "type": "creation"
+        },
+        {
+          "parameters": {
+            "update_allows_fetch_and_merge": false
+          },
+          "type": "update"
+        }
+      ],
+      "target": "branch"
+    },
+    {
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "exclude": [],
+          "include": [
+            "refs/heads/main"
+          ]
+        }
+      },
+      "enforcement": "active",
+      "id": 28927013,
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "parameters": {
+            "allowed_merge_methods": [
+              "merge",
+              "squash",
+              "rebase"
+            ],
+            "dismiss_stale_reviews_on_push": true,
+            "require_code_owner_review": true,
+            "require_extra_approval_for_unattributed_changes": true,
+            "require_last_push_approval": false,
+            "required_approving_review_count": 1,
+            "required_review_thread_resolution": true,
+            "required_reviewers": []
+          },
+          "type": "pull_request"
+        }
+      ],
+      "target": "branch"
+    }
+  ],
+  "schema_version": 2,
+  "source": "AUTHENTICATED_SETUP_INSTALLATION",
+  "writer_integration_id": 6026750,
+  "writer_ruleset_id": 28926808
+}

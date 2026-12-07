@@ -108,7 +108,9 @@ class WriterWorkflowTests(unittest.TestCase):
                 root=Path(directory);(root/'scripts').mkdir();(root/'src').mkdir();(root/'configs').mkdir()
                 script=root/'scripts'/name;script.write_bytes((P/'scripts'/name).read_bytes())
                 (root/'src/production_destination.py').write_bytes((P/'src/production_destination.py').read_bytes())
-                (root/'configs/production_resources.json').write_bytes((P/'configs/production_resources.json').read_bytes())
+                unconfigured=json.loads((P/'configs/production_resources.json').read_text())
+                unconfigured['provisioning_verified']=False
+                (root/'configs/production_resources.json').write_text(json.dumps(unconfigured))
                 marker=root/'UNTRUSTED_CODE_EXECUTED'
                 for path in (root/'json.py',root/'src/__init__.py',root/'scripts/json.py'):
                     path.write_text('from pathlib import Path\nPath('+repr(str(marker))+').write_text("bad")\n')

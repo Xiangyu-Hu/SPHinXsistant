@@ -1,5 +1,12 @@
 # Final Integration B migration handoff
 
+Historical pre-migration plan retained below. Completed operations and superseded
+observations are not instructions to repeat work. Current authoritative status and
+remaining steps: INITIALIZATION_REVIEW.md and initialization/SUPERVISOR_REVIEW.md.
+The active proposal removes local Owner CLI/annual expiry requirements, uses
+actual Setup configuration snapshots plus protected Owner review/web verification,
+and preserves all completed provisioning/cutover/Root publication.
+
 Status: local implementation accepted subject to the final validation records;
 production migration is NOT authorized by this file. Strict first, Lite fallback.
 The containing application commit and the separate Strict commit are recorded in

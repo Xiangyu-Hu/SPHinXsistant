@@ -36,15 +36,17 @@ ranking warnings, Step 98.12 authoritative Run timestamp/receipts and exact awar
 API normalization remain unchanged. No general semantic equivalence, arbitrary
 time tolerance or numerical threshold adjustment is introduced.
 
-ci-v2-audit-writer is reserved for exceptional authorization and one-time protected
-bootstrap/credential checks. Its reviewer is not a routine updater. Initial
+ci-v2-audit-writer is reserved for exceptional authorization. Its reviewer is not
+a routine updater; automatic-only initial credential verification does not use it. Initial
 protected source/Policy review, actual resource/credential verification, immutable
 Root and fresh Genesis remain required before enabling three routine switches.
 The preparation switch remains false outside a specifically authorized bootstrap
 operation. No Actions dispatch forms part of repository provisioning.
 
-Keep synchronized, explicitly approved long bounded policy/Owner-observation
-validity; do not renew authority automatically. Policy changes and unresolved
+Production source/scheduled/lifecycle policies and configuration snapshots use
+explicit expires_at=null, valid until protected replacement/revocation. No
+calendar renewal or local Owner CLI is required. Existing history/work capacity
+bounds remain; see initialization/CONSTRAINT_REVIEW.md. Policy changes and unresolved
 uncertain-state recovery are exceptional manual operations. Ordinary application
 restart/recovery preserves already verified state without renewing CI authority.
 

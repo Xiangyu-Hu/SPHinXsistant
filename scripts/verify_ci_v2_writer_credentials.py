@@ -36,6 +36,9 @@ PERMISSIONS = {'contents': 'write', 'metadata': 'read'}
 OBSERVATION_PATH = 'configs/ci_v2_credential_ruleset_observation.json'
 OBSERVATION_SHA256 = resources()['credential_observation_sha256']
 RULESET_IDS = tuple(resources()['rulesets'][k] for k in ('history','source'))
+SETUP_OBSERVER = {'kind': 'GitHubAppInstallation', 'app_id': 5923576,
+    'installation_id': 185841688, 'account_id': OWNER_ID,
+    'repository_id': REPOSITORY_ID, 'repository_selection': 'selected'}
 PROJECT = Path(__file__).resolve().parents[1]
 
 
@@ -81,21 +84,37 @@ def api(method, path, token, body=None):
 
 
 def validate_observation(value, now=None):
-    """A bounded Owner observation permits credential checks, never data writes."""
-    need(set(value) == {'schema_version', 'purpose', 'repository', 'repository_id', 'observer',
+    """A reviewed configuration snapshot permits checks, never data writes.
+
+    V1 retains its historical Owner/clock contract. V2 records the actual Setup
+    installation; protected source review and the live Owner run establish
+    authorization, not the snapshot principal or an artificial six-hour timer.
+    """
+    version = value.get('schema_version')
+    extra = {'provisioning_observation_sha256'} if version == 2 else set()
+    need(type(version) is int and version in (1, 2) and set(value) == {'schema_version', 'purpose', 'repository', 'repository_id', 'observer',
          'source', 'reviewed_base_sha', 'observed_at', 'expires_at', 'authorization',
-         'repository_data_writes', 'rulesets'} and value['schema_version'] == 1
+         'repository_data_writes', 'rulesets'} | extra
          and value['purpose'] == 'CREDENTIAL_VERIFICATION_ONLY'
          and value['repository'] == REPOSITORY and value['repository_id'] == REPOSITORY_ID
-         and value['source'] == 'AUTHENTICATED_OWNER_CLI'
-         and value['observer'] == {'id': OWNER_ID, 'login': 'Xiangyu-Hu', 'repository_admin_observed': True}
          and value['authorization'] == 'NOT_GRANTED'
          and value['repository_data_writes'] == 'NOT_AUTHORIZED', 'INVALID_OWNER_OBSERVATION')
     need(re.fullmatch('[0-9a-f]{40}', value['reviewed_base_sha']) is not None, 'INVALID_OBSERVATION_REVISION')
     start = datetime.strptime(value['observed_at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
-    end = datetime.strptime(value['expires_at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
-    need(start <= (now or datetime.now(timezone.utc)) < end
-         and 0 < (end - start).total_seconds() <= 21600, 'OWNER_OBSERVATION_EXPIRED_OR_INVALID')
+    current = now or datetime.now(timezone.utc)
+    if version == 1:
+        need(value['source'] == 'AUTHENTICATED_OWNER_CLI'
+             and value['observer'] == {'id': OWNER_ID, 'login': 'Xiangyu-Hu', 'repository_admin_observed': True},
+             'INVALID_OWNER_OBSERVATION')
+        end = datetime.strptime(value['expires_at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+        need(start <= current < end and 0 < (end - start).total_seconds() <= 21600,
+             'OWNER_OBSERVATION_EXPIRED_OR_INVALID')
+    else:
+        need(value['source'] == 'AUTHENTICATED_SETUP_INSTALLATION'
+             and value['observer'] == SETUP_OBSERVER and value['expires_at'] is None
+             and isinstance(value['provisioning_observation_sha256'], str)
+             and re.fullmatch('[0-9a-f]{64}', value['provisioning_observation_sha256'])
+             and start <= current, 'INVALID_SETUP_OBSERVATION')
     rows = value['rulesets']
     need(isinstance(rows, list) and [r.get('id') for r in rows] == list(RULESET_IDS), 'OBSERVATION_RULESET_DOMAIN_MISMATCH')
     for row, target, kinds in zip(rows, ('ci-v2-authority-audit/*', 'main'),
@@ -138,8 +157,12 @@ def observe_rulesets(token, observation, call=api):
         else:
             status = 'NOT_RETURNED_LIVE_BYPASS_UNVERIFIED'
         visibility.append({'ruleset_id': expected['id'], 'bypass_observation': status})
-    return {'purpose': 'CREDENTIAL_VERIFICATION_ONLY', 'owner_observation_sha256': OBSERVATION_SHA256,
-        'owner_observation_expires_at': observation['expires_at'], 'live_ruleset_projection': 'MATCHES',
+    prefix = 'configuration' if observation['schema_version'] == 2 else 'owner'
+    facts = {prefix + '_observation_sha256': OBSERVATION_SHA256,
+        prefix + '_observation_expires_at': observation['expires_at']}
+    return {'purpose': 'CREDENTIAL_VERIFICATION_ONLY', **facts,
+        'observation_source': observation['source'], 'observation_principal': observation['observer'],
+        'live_ruleset_projection': 'MATCHES',
         'bypass_visibility': visibility, 'repository_data_write_authorization': 'NOT_GRANTED'}
 
 

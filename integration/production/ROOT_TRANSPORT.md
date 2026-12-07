@@ -34,7 +34,7 @@ is unchanged; original historical reference files remain intact. New file SHA-25
 Production quality policy must select Practical C (step986a) and this destination
 reference copy. Do not select an older Strict admission configuration by accident.
 
-These are transport/review inputs. Actual protected source/Owner observations,
-synchronized explicitly approved bounded policy validity, final contracts and
+These are transport/review inputs. Actual protected source/Policy approval, hosted credential verification,
+synchronized explicitly reviewed policy validity (until protected revocation), final contracts and
 fresh generation-0 Genesis remain unestablished. The tracked resource manifest
 stays provisioning_verified=false. Publication grants no execution authority.

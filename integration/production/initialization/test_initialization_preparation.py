@@ -126,8 +126,11 @@ class WorkflowBoundaryTests(unittest.TestCase):
         from src import genuine_continuous_execution as genuine,automatic_lifecycle_policy as policy
         template=json.loads((PROJECT/'integration/production/initialization/binding-templates.json').read_text())
         with self.assertRaises(ValueError):genuine._shape(template['external_deployment_template'])
-        with self.assertRaises(ValueError):policy.validate(template['source_changes']['configs/ci_v2_production_lifecycle_policy.json'],'a'*64)
-        self.assertFalse(json.loads((PROJECT/'configs/production_resources.json').read_text())['provisioning_verified'])
+        # The source policy is now a fully specified review proposal. Authority
+        # still needs the actual protected merge, external pins and activation.
+        checked=policy.validate(template['source_changes']['configs/ci_v2_production_lifecycle_policy.json'],'a'*64)
+        self.assertIsNone(checked['expires_at'])
+        self.assertTrue(json.loads((PROJECT/'configs/production_resources.json').read_text())['provisioning_verified'])
 
     def test_temporary_preparation_switch_exposes_only_owner_credential_verification(self):
         import yaml
@@ -145,6 +148,7 @@ class WorkflowBoundaryTests(unittest.TestCase):
                 if enabled(job['if'],values):active.append((path.name,name))
         self.assertEqual(active,[('ci_v2_writer_credentials.yml','verify-credentials')])
         doc=yaml.load((PROJECT/'.github/workflows/ci_v2_writer_credentials.yml').read_text(),Loader=yaml.BaseLoader)
+        self.assertEqual(doc['jobs']['verify-credentials']['strategy']['matrix']['environment'],['ci-v2-automatic-writer'])
         values['github.actor_id']='239840087'
         self.assertFalse(enabled(doc['jobs']['verify-credentials']['if'],values))
 

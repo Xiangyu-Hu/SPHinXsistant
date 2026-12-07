@@ -58,6 +58,24 @@ def _time(value):
     return datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
 
 
+def policy_interval(valid_from, expires_at):
+    """Null expiry explicitly means valid until protected replacement/revocation.
+
+    Timestamp parsing remains strict; historical finite intervals retain their
+    original behavior. External pins, enabled flags and live checks still apply.
+    """
+    start = _time(valid_from)
+    end = None if expires_at is None else _time(expires_at)
+    _need(end is None or start < end, 'INVALID_POLICY_INTERVAL')
+    return start, end
+
+
+def policy_current(valid_from, expires_at, *, now=None):
+    start, end = policy_interval(valid_from, expires_at)
+    current = now or datetime.now(timezone.utc)
+    return start <= current and (end is None or current < end)
+
+
 def load_policy(project, policy_path, expected_policy_sha256):
     """The location and raw pin must come from reviewed deployment configuration."""
     value = _read_pinned(project, policy_path, expected_policy_sha256)
@@ -72,8 +90,7 @@ def load_policy(project, policy_path, expected_policy_sha256):
     _need(all(type(value[k]) is type(v) and value[k] == v for k, v in c.RESTRICTIONS.items())
           and value['automatic_registration'] is False
           and value['requirements'] == REQUIREMENTS, 'CHANGED_RESTRICTIONS')
-    start, end = _time(value['valid_from']), _time(value['expires_at'])
-    _need(start <= datetime.now(timezone.utc) < end, 'CONTINUOUS_POLICY_NOT_CURRENT')
+    _need(policy_current(value['valid_from'], value['expires_at']), 'CONTINUOUS_POLICY_NOT_CURRENT')
     _need(type(value['max_advance_commits']) is int
           and 1 <= value['max_advance_commits'] <= 4096, 'INVALID_TRANSITION_BOUND')
     _need(_hash(value['build_fingerprint']) and _hash(value['orchestration_fingerprint']),

@@ -6,16 +6,16 @@
   },
   "external_deployment_template": {
     "authority_policy_path": "configs/ci_v2_production_owner_policy.json",
-    "authority_policy_sha256": "<SHA256_OF_PRODUCTION_OWNER_POLICY>",
+    "authority_policy_sha256": "941f6606261a09ffaa5774b9fa469b5d64d48adf7157b1b152f525dfaab26696",
     "build_events": [
       "workflow_dispatch",
       "schedule"
     ],
     "completion_witness": null,
     "continuous_policy_path": "configs/ci_v2_production_source_policy.json",
-    "continuous_policy_sha256": "<SHA256_OF_MATERIALIZED_PRODUCTION_SOURCE_POLICY>",
+    "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
     "default_branch": "main",
-    "execution_contract_sha256": "<FINAL_NATIVE_CONTRACT_SHA256>",
+    "execution_contract_sha256": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
     "implementation_revision": "<ACTUAL_PROTECTED_MERGE_SHA_WITH_REVIEWED_HEAD_AS_ANCESTOR>",
     "purpose": "CONTINUOUS_CANDIDATE_BUILD_ONLY",
     "registry_path": "configs/ci_v2_production_root_registry.json",
@@ -23,7 +23,7 @@
     "repository": "Xiangyu-Hu/SPHinXsistant",
     "repository_id": 1375879845,
     "scheduled_policy_path": "configs/ci_v2_production_scheduled_policy.json",
-    "scheduled_policy_sha256": "<SHA256_OF_MATERIALIZED_PRODUCTION_SCHEDULED_POLICY>",
+    "scheduled_policy_sha256": "bbc66e9711090c1be425e6428a475e6dbfbf3d73b8b46fcc668b0fe697ebda5d",
     "schema_version": 3,
     "workflow_path": ".github/workflows/upstream_refresh.yml"
   },
@@ -33,10 +33,7 @@
     "AUTOMATIC_LIFECYCLE_POLICY_PATH",
     "AUTOMATIC_LIFECYCLE_POLICY_SHA256"
   ],
-  "genuine_files_required": [
-    "configs/ci_v2_credential_ruleset_observation.json",
-    "configs/ci_v2_production_runtime_observation.json"
-  ],
+  "genuine_files_required": [],
   "manual_optional_workflows": "REMAIN_DISABLED; no registration/archive/R4 deployment pairs required",
   "source_changes": {
     "configs/ci_v2_production_lifecycle_policy.json": {
@@ -47,20 +44,20 @@
         "benchmark": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
         "construction": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
         "evaluation": "587a6e4ff88bad6a9f15471b237d2fb9267c6f42b596bcfb6412c23a744576ff",
-        "lifecycle": "<FINAL_NATIVE_CONTRACT_SHA256>",
+        "lifecycle": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
         "retrieval": "1b21c01ef077549c60ba17109cc9381d1172b6e483c707c146cb7d80bcaa3f6d"
       },
-      "continuous_policy_sha256": "<SHA256_OF_MATERIALIZED_PRODUCTION_SOURCE_POLICY>",
+      "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
       "deployment_path": "configs/ci_v2_automatic_deployment.json",
       "deployment_sha256": "49bc07a2b61dcefd5c05c06b4a725d057f5fcb7adac7ef96ef347ebc295ecd5b",
       "derived_ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
       "enabled": true,
-      "expires_at": "<OWNER_OBSERVED_AT_PLUS_365_DAYS>",
-      "genesis_sha": "<LOCALLY_COMPUTED_EXPECTED_GENESIS_COMMIT_NOT_YET_REMOTE>",
-      "governance_sha256": "<CANONICAL_SHA256_OF_ACTUAL_HISTORY_AND_WRITER_RULESETS>",
+      "expires_at": null,
+      "genesis_sha": "af36c01ca02ce6b7d1d101fe9b19e34c852602cc",
+      "governance_sha256": "458bb850c18b05dff293b6f64f10a5d42c5540d26fad2e7971cc9407664555a2",
       "historical_rows_sha256": "659af559de9d648a73c2aa0706b0308721bd16f66da2a76012e7767d6b1e323e",
       "history_ruleset_id": 28926773,
-      "implementation_contract_sha256": "<FINAL_NATIVE_CONTRACT_SHA256>",
+      "implementation_contract_sha256": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
       "initial_parent_key": "official-research-parent-9519233d",
       "installation_id": 188308400,
       "kind": "AUTOMATIC_LIFECYCLE_V1",
@@ -136,13 +133,13 @@
       "root_revision": "cfe7fabf664c4e051a6d468135c50723ee22cc5f",
       "ruleset_observation": {
         "evidence_path": "configs/ci_v2_production_runtime_observation.json",
-        "evidence_sha256": "<SHA256_OF_GENUINE_RUNTIME_OBSERVATION>",
+        "evidence_sha256": "dc81bff1a0bd96dc57eefa0925fc32356954aa23ced1c58c3f4ae4494709f331",
         "mode": "OWNER_PINNED_WITH_LIVE_PUBLIC_PROJECTION",
         "operation": "AUTOMATIC_LIFECYCLE",
         "risk_acceptance": "CURRENT_BYPASS_CONFIGURATION_UNVERIFIABLE"
       },
       "schema_version": 3,
-      "valid_from": "<OWNER_OBSERVED_AT>",
+      "valid_from": "2026-12-07T11:24:15Z",
       "writer_environment": "ci-v2-automatic-writer",
       "writer_environment_id": 29843156580,
       "writer_integration_id": 6026750,
@@ -161,9 +158,9 @@
     },
     "configs/ci_v2_production_scheduled_policy.json": {
       "automatic_registration": false,
-      "continuous_policy_sha256": "<SHA256_OF_MATERIALIZED_PRODUCTION_SOURCE_POLICY>",
+      "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
       "enabled": true,
-      "expires_at": "<OWNER_OBSERVED_AT_PLUS_365_DAYS>",
+      "expires_at": null,
       "operation": "SCHEDULED_CONTINUOUS_CANDIDATE_BUILD",
       "production_promotion": "NOT_AUTHORIZED",
       "publication_enabled": true,
@@ -173,7 +170,7 @@
       "repository_id": 1375879845,
       "research_approval": "NOT_GRANTED",
       "schema_version": 1,
-      "valid_from": "<OWNER_OBSERVED_AT>",
+      "valid_from": "2026-12-07T11:24:15Z",
       "workflow_path": ".github/workflows/upstream_refresh.yml"
     },
     "configs/ci_v2_production_source_policy.json": {
@@ -190,7 +187,7 @@
         }
       ],
       "enabled": true,
-      "expires_at": "<OWNER_OBSERVED_AT_PLUS_365_DAYS>",
+      "expires_at": null,
       "max_advance_commits": 4096,
       "mode": "CONTINUOUS_SCOPE",
       "operation": "BUILD_CANDIDATE",
@@ -223,10 +220,10 @@
           "url": "https://github.com/Xiangyu-Hu/SPHinXsys.git"
         }
       },
-      "valid_from": "<OWNER_OBSERVED_AT>"
+      "valid_from": "2026-12-07T11:24:15Z"
     },
     "configs/production_resources.json": {
-      "credential_observation_sha256": "<SHA256_OF_GENUINE_CREDENTIAL_OBSERVATION>",
+      "credential_observation_sha256": "ff49f4e149042f384cbb246390300603d3b102be4c3b6fcc629b0f8c7560deba",
       "default_branch": "main",
       "environments": {
         "ci-v2-audit-writer": 29843114497,
@@ -250,6 +247,6 @@
     }
   },
   "standalone_manual_audit_genesis_required": false,
-  "status": "REVIEW_TEMPLATES_NOT_AUTHORIZED_NOT_LOADABLE",
-  "warning": "No genuine Owner observation, final merge, actual remote Genesis or authority is represented by placeholders. Do not copy these templates into active configs."
+  "status": "MATERIALIZED_SOURCE_PROPOSAL_AWAITING_PROTECTED_OWNER_REVIEW",
+  "warning": "Source files and planned Genesis are factual proposals, not approval or created remote state. Only external implementation_revision awaits the actual protected merge."
 }

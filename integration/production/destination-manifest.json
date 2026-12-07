@@ -104,26 +104,34 @@
     "local_source_contracts": "derived after local freeze; not destination deployment authority"
   },
   "policies": {
-    "valid_from": null,
+    "valid_from": "2026-12-07T11:24:15Z",
     "expires_at": null,
     "required_synchronized": [
       "lifecycle",
       "continuous-source",
       "scheduled-construction",
-      "runtime-owner-observation"
+      "runtime-configuration-snapshot"
     ],
-    "implementation_contract_sha256": null,
-    "component_fingerprints": null,
+    "implementation_contract_sha256": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+    "component_fingerprints": {
+      "admission": "bec0e26fda36ab75980bc2a787ba9edbf9ce35e956e78a6da067f9616f40b7b0",
+      "benchmark": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+      "construction": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+      "evaluation": "587a6e4ff88bad6a9f15471b237d2fb9267c6f42b596bcfb6412c23a744576ff",
+      "lifecycle": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+      "retrieval": "1b21c01ef077549c60ba17109cc9381d1172b6e483c707c146cb7d80bcaa3f6d"
+    },
     "root_reference_sha256": "2383dfa9a158c7376186f9874311c6592c18da739cf322f0e7456681e09a7f73",
     "root_registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
-    "root_revision": null,
+    "root_revision": "cfe7fabf664c4e051a6d468135c50723ee22cc5f",
     "genesis_sha": null,
     "derived_ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
     "max_generations": 512,
     "max_advance_commits": 4096,
     "quality_policy_source": "configs/ci_v2_quality_admission_step986a.json",
     "reference_source": "configs/ci_v2_admission_references_production.json",
-    "threshold_changes": false
+    "threshold_changes": false,
+    "planned_genesis_sha": "af36c01ca02ce6b7d1d101fe9b19e34c852602cc"
   },
   "root": {
     "key": "official-research-parent-9519233d",
@@ -174,11 +182,10 @@
     "default_GITHUB_TOKEN": "read; per-job privileges only as reviewed"
   },
   "blocking_inputs": [
-    "genuine initial Owner/governance observations and protected source review",
-    "approved synchronized bounded policies and final deployment/contracts",
-    "protected credential verification and fresh production generation-0 Registry",
-    "genuine scheduled publication, advancement and subsequent reuse acceptance",
-    "24/7 server installation/acceptance is deferred to a subsequent task"
+    "Actual final Owner CODEOWNER source/Policy/Genesis-scope approval on PR #8",
+    "Ordinary protected merge and exact merge-dependent external binding plan approval",
+    "Owner web credential verification and fresh production generation-0 readback",
+    "Genuine scheduled maintenance acceptance; server installation remains a later task"
   ],
   "execution_authorized": false,
   "configuration_verification": {
@@ -187,5 +194,11 @@
     "repository_writes": 0,
     "administrator_bypass_true_accepted": true,
     "execution_authority_granted": false
+  },
+  "initialization_review": "initialization/SUPERVISOR_REVIEW.md",
+  "policy_validity_proposal": {
+    "expires_at": null,
+    "meaning": "UNTIL_PROTECTED_REPLACEMENT_OR_REVOCATION",
+    "owner_approval": null
   }
 }

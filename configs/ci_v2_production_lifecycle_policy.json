@@ -1,0 +1,109 @@
+{
+  "benchmark_sha256": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+  "build_fingerprint": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+  "component_fingerprints": {
+    "admission": "bec0e26fda36ab75980bc2a787ba9edbf9ce35e956e78a6da067f9616f40b7b0",
+    "benchmark": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+    "construction": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+    "evaluation": "587a6e4ff88bad6a9f15471b237d2fb9267c6f42b596bcfb6412c23a744576ff",
+    "lifecycle": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+    "retrieval": "1b21c01ef077549c60ba17109cc9381d1172b6e483c707c146cb7d80bcaa3f6d"
+  },
+  "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
+  "deployment_path": "configs/ci_v2_automatic_deployment.json",
+  "deployment_sha256": "49bc07a2b61dcefd5c05c06b4a725d057f5fcb7adac7ef96ef347ebc295ecd5b",
+  "derived_ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
+  "enabled": true,
+  "expires_at": null,
+  "genesis_sha": "af36c01ca02ce6b7d1d101fe9b19e34c852602cc",
+  "governance_sha256": "458bb850c18b05dff293b6f64f10a5d42c5540d26fad2e7971cc9407664555a2",
+  "historical_rows_sha256": "659af559de9d648a73c2aa0706b0308721bd16f66da2a76012e7767d6b1e323e",
+  "history_ruleset_id": 28926773,
+  "implementation_contract_sha256": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+  "initial_parent_key": "official-research-parent-9519233d",
+  "installation_id": 188308400,
+  "kind": "AUTOMATIC_LIFECYCLE_V1",
+  "licenses": [
+    {
+      "name": "Apache-2.0-SPHinXsys.txt",
+      "path": "LICENSE",
+      "repository": "SPHinXsys",
+      "sha256": "a58a31e19f0df71ea68e78cedb67f309822717f1aa59e898ff0489c0184edd45"
+    },
+    {
+      "name": "MIT-SPHinXsim.txt",
+      "path": "LICENSE",
+      "repository": "SPHinXsim",
+      "sha256": "69e91f0babc5a2b21fc484a3c868d7f94890cc1cb7515b3edf80e73dfbcc0e14"
+    },
+    {
+      "name": "ISC-Mapbox-earcut-source.txt",
+      "path": "src/for_2D_build/geometries/earcut.hpp",
+      "repository": "SPHinXsys",
+      "sha256": "72a40ebfb4336a49f0a7a3089a9919e8f7bcbe11f8e31422897c4f62390770e6"
+    },
+    {
+      "name": "TriangleMeshDistance-MIT-source.txt",
+      "path": "src/for_3D_build/geometries/TriangleMeshDistance.h",
+      "repository": "SPHinXsys",
+      "sha256": "27e5a40a0fe4b5c3735013ec0414637bbb6e3147053372b52d8bfa1a3985cc01"
+    },
+    {
+      "name": "stl-reader-BSD-source.txt",
+      "path": "src/for_3D_build/geometries/stl_reader.h",
+      "repository": "SPHinXsys",
+      "sha256": "e842e61cedc43c0878b8af10353080d5c66171dfbd967f9994ae57e248a30a77"
+    },
+    {
+      "name": "Polar-decomposition-MIT-source.txt",
+      "path": "src/for_3D_build/particle_dynamics/solid_dynamics/polar_decomposition_3x3.h",
+      "repository": "SPHinXsys",
+      "sha256": "313db0a7ba0f140cfb87a4e641c0c26c79be8749990eb256ca5a04d5b8fedfa3"
+    },
+    {
+      "name": "TinyXML-2-source.txt",
+      "path": "src/shared/tools/tinyxml2.h",
+      "repository": "SPHinXsys",
+      "sha256": "6f577b11e64d7133aedf4b418142af56d39823a2367c82ca7f121cb11c8b8d88"
+    }
+  ],
+  "max_advance_commits": 4096,
+  "max_generations": 512,
+  "permissions": {
+    "admission": true,
+    "construction": true,
+    "deployment": true,
+    "derived_registry": true,
+    "publication": true
+  },
+  "q1_implementation_sha256": "ee2a4e087d9833f8757c86e72ea76b91c27bc05b6fbcd7539d4fc9d50e39d5c3",
+  "quality_v3": {
+    "policy": {
+      "path": "configs/ci_v2_quality_admission_step986a.json",
+      "sha256": "d62444a4625838adab97988d6802c66e03e29aed27771b68b2cf1f1ac748c97d"
+    },
+    "references": {
+      "path": "configs/ci_v2_admission_references_production.json",
+      "sha256": "5f08ec815feee7a9e252059d6d1fc29826addabfd687ab13cc51dbae644cc30d"
+    }
+  },
+  "release_prefix": "ci-v2-admitted",
+  "repository": "Xiangyu-Hu/SPHinXsistant",
+  "repository_id": 1375879845,
+  "root_registry_canonical_sha256": "2037da7f02cd119b4ead8e85bd41f91c9d559abfdf470f7ba7d9eb3861b57008",
+  "root_registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
+  "root_revision": "cfe7fabf664c4e051a6d468135c50723ee22cc5f",
+  "ruleset_observation": {
+    "evidence_path": "configs/ci_v2_production_runtime_observation.json",
+    "evidence_sha256": "dc81bff1a0bd96dc57eefa0925fc32356954aa23ced1c58c3f4ae4494709f331",
+    "mode": "OWNER_PINNED_WITH_LIVE_PUBLIC_PROJECTION",
+    "operation": "AUTOMATIC_LIFECYCLE",
+    "risk_acceptance": "CURRENT_BYPASS_CONFIGURATION_UNVERIFIABLE"
+  },
+  "schema_version": 3,
+  "valid_from": "2026-12-07T11:24:15Z",
+  "writer_environment": "ci-v2-automatic-writer",
+  "writer_environment_id": 29843156580,
+  "writer_integration_id": 6026750,
+  "writer_ruleset_id": 28926808
+}
