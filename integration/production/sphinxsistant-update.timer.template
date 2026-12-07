@@ -1,0 +1,10 @@
+[Unit]
+Description=Check accepted Strict corpus without overlapping updates
+
+[Timer]
+OnBootSec=15min
+OnUnitInactiveSec=6h
+Unit=sphinxsistant-update.service
+
+[Install]
+WantedBy=timers.target

@@ -1,5 +1,8 @@
 """Bounded pull command. No scheduler installation and no GitHub writes."""
 import argparse
+import hashlib
+import re
+from datetime import datetime, timezone
 import json
 import os
 import shutil
@@ -11,16 +14,77 @@ from .common import Blocked, require, read, atomic, lock, command, digest
 from .controller import RestartController, runtime_env, spec_for, verify
 
 
+
+def _utcnow():
+    return datetime.now(timezone.utc)
+
+
+def _selector_timeout(settings):
+    value=settings.get('selector_timeout_seconds',600)
+    require(type(value) is int and 1<=value<=14400,'INVALID_SELECTOR_TIMEOUT')
+    return value
+
+
+def _pinned_temporal_json(project,name,pin):
+    require(isinstance(name,str) and re.fullmatch(r'configs/[A-Za-z0-9_.-]+\.json',name)
+            and isinstance(pin,str) and re.fullmatch('[0-9a-f]{64}',pin),
+            'FRESHNESS_PIN_REQUIRED')
+    path=project/name
+    require(not any(p.is_symlink() for p in (path,*path.parents) if p!=project.parent)
+            and path.is_file() and path.resolve().is_relative_to(project),'FRESHNESS_PATH_INVALID')
+    raw=path.read_bytes()
+    require(hashlib.sha256(raw).hexdigest()==pin,'FRESHNESS_PIN_MISMATCH')
+    value=json.loads(raw)
+    require(isinstance(value,dict),'FRESHNESS_EVIDENCE_INVALID')
+    return value
+
+
+def _temporal_time(value):
+    require(isinstance(value,str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ',value),
+            'FRESHNESS_TIME_INVALID')
+    return datetime.strptime(value,'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+
+
+def _freshness(settings,expected=None):
+    # An additional rejection gate only. The unchanged selector still validates
+    # the full Policy, Owner scope, governance, source and scientific contracts.
+    try:
+        deployment=Path(settings['deployment_file'])
+        require(deployment.is_file() and not deployment.is_symlink()
+                and digest(deployment)==settings['deployment_sha256'],'DEPLOYMENT_PIN_MISMATCH')
+        project=Path(settings['ci_checkout']).resolve(strict=True)
+        name=settings['policy_path'];pin=settings['policy_sha256']
+        policy=_pinned_temporal_json(project,name,pin)
+        descriptor=policy['ruleset_observation']
+        require(isinstance(descriptor,dict),'FRESHNESS_EVIDENCE_INVALID')
+        obs_name=descriptor['evidence_path'];obs_pin=descriptor['evidence_sha256']
+        observation=_pinned_temporal_json(project,obs_name,obs_pin)
+        identity=(str(project),name,pin,obs_name,obs_pin,
+                  settings['deployment_file'],settings['deployment_sha256'])
+        require(expected is None or identity==expected,'FRESHNESS_IDENTITY_CHANGED')
+        start=_temporal_time(policy['valid_from']);end=_temporal_time(policy['expires_at'])
+        observed=_temporal_time(observation['observed_at'])
+        expiry=_temporal_time(observation['expires_at']);now=_utcnow()
+        require(observed<=start<end<=expiry,'FRESHNESS_INTERVAL_INVALID')
+        require(start<=now<min(end,expiry),'FRESHNESS_NOT_CURRENT')
+        return identity,min(end,expiry)-now
+    except Blocked:
+        raise
+    except (OSError,ValueError,TypeError,KeyError,OverflowError):
+        raise Blocked('FRESHNESS_EVIDENCE_INVALID') from None
+
+
 def discover(settings,work,*,preflight=False):
+    timeout=_selector_timeout(settings)
     env=runtime_env()
     if not preflight:
         require(bool(os.environ.get('GITHUB_READ_TOKEN')),'READ_ONLY_GITHUB_CREDENTIAL_REQUIRED')
         deployment=Path(settings['deployment_file'])
         require(digest(deployment)==settings['deployment_sha256'],'DEPLOYMENT_PIN_MISMATCH')
         configured=read(deployment)
-        require(configured.get('repository')=='XiangruZhang007/SPHinXsistant-CI-Test'
+        require(configured.get('repository')=='Xiangyu-Hu/SPHinXsistant'
                 and type(configured.get('repository_id')) is int
-                and configured['repository_id']==1455203884,'REVIEWED_REPOSITORY_IDENTITY_MISMATCH')
+                and configured['repository_id']==1375879845,'REVIEWED_REPOSITORY_IDENTITY_MISMATCH')
         context={'GITHUB_REPOSITORY':configured['repository'],
                  'GITHUB_REPOSITORY_ID':str(configured['repository_id'])}
         require(all(os.environ.get(name) for name in context),'REPOSITORY_CONTEXT_REQUIRED')
@@ -30,9 +94,13 @@ def discover(settings,work,*,preflight=False):
         # Application runtime_env()/startup_env() remain credential-free for GitHub.
         env.update(context)
         env['GITHUB_READ_TOKEN']=os.environ['GITHUB_READ_TOKEN']
-    return command([settings['selector_python'],'-s','-B','-m','g2deploy.selector',
+    identity,remaining=_freshness(settings)
+    budget=min(timeout,remaining.total_seconds())
+    result=command([settings['selector_python'],'-s','-B','-m','g2deploy.selector',
                     settings['_config_path'],'preflight' if preflight else 'select',str(work)],
-                   env=env,timeout=600)
+                   env=env,timeout=budget)
+    _freshness(settings,identity)
+    return result
 
 def stage(settings,receipt):
     require(receipt['status']=='ADMITTED_PUBLISHED_VERSION' and receipt['generation']>0,
@@ -69,11 +137,17 @@ def execute(settings,operation):
             state=control.load();proof=control.health(state['active']);proof.pop('nonce',None)
             return {'status':'RUNNING_VERIFIED','proof':proof}
         if operation=='preflight':return discover(settings,root,preflight=True)
+        if operation=='update-app':
+            from . import maintenance
+            return maintenance.execute(settings,control,_freshness,discover,spec_for,verify)
         if operation=='update':
             require(settings.get('automatic_updates_enabled') is True,'AUTOMATIC_EXECUTION_DISABLED')
-        if operation in ('update','start-initial','rollback'):
+        if operation in ('update','start-initial','rollback','recover'):
             require(settings.get('execution_enabled') is True,'APPLICATION_EXECUTION_DISABLED')
         if operation=='rollback':return control.rollback()
+        if operation=='recover':return control.recover()
+        _selector_timeout(settings)
+        identity,_=_freshness(settings)
         if operation=='start-initial':
             require(settings.get('allow_initial_parent_start') is True,'INITIAL_START_NOT_CONFIGURED')
             require(not control.state.exists(),'ALREADY_INITIALIZED')
@@ -104,6 +178,7 @@ def execute(settings,operation):
                 require(latest['state_sha']==receipt['state_sha'] and latest['parent']==receipt['parent'],
                         'SELECTION_CHANGED_BEFORE_ACTIVATION')
                 shutil.rmtree(recheck)
+                _freshness(settings,identity)
                 return control.activate(spec)
             if operation!='start-initial':
                 result={k:v for k,v in receipt.items() if k not in ('corpus_path','evidence_directory')}
@@ -121,6 +196,7 @@ def execute(settings,operation):
             spec=spec_for(settings,storage_root/version/'corpus.jsonl',sha,rows,settings['queries'],
                           {'kind':'VERIFIED_INITIAL_PARENT','generation':0,'parent_id':receipt['parent']['node_id']},selection=receipt)
             atomic(work/'initial-selection.json',receipt)
+            _freshness(settings,identity)
             return control.initialize(spec)
         require(operation!='start-initial','INITIAL_PARENT_ALREADY_ADVANCED')
         spec,proof=stage(settings,receipt)
@@ -132,16 +208,21 @@ def execute(settings,operation):
         require(latest['state_sha']==receipt['state_sha'] and latest['parent']==receipt['parent'],
                 'SELECTION_CHANGED_BEFORE_ACTIVATION')
         shutil.rmtree(recheck)
+        _freshness(settings,identity)
         return control.activate(spec)
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config',type=Path,required=True)
-    parser.add_argument('operation',choices=('preflight','discover','stage','update','status','start-initial','rollback'))
+    parser.add_argument('--approve-manifest')
+    parser.add_argument('--authorize')
+    parser.add_argument('operation',choices=('preflight','discover','stage','update','status','start-initial','rollback','recover','update-app'))
     args=parser.parse_args()
     try:
         settings=read(args.config);settings['_config_path']=str(args.config.resolve())
+        settings['_approved_manifest']=args.approve_manifest
+        settings['_maintenance_authorization']=args.authorize
         result=execute(settings,args.operation);print(json.dumps(result,sort_keys=True))
         return 1 if result.get('status')=='ACTIVATION_FAILED_ROLLBACK_VERIFIED' else 0
     except Exception as error:

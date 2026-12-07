@@ -1,28 +1,32 @@
 {
-  "ci_checkout": "/srv/sphinxsistant/ci",
-  "deployment_file": "/srv/sphinxsistant/private-config/reviewed-deployment.json",
+  "ci_checkout": "/srv/sphinxsistant-next/ci",
+  "app_checkout": "/srv/sphinxsistant-next/app",
+  "app_python": "/srv/sphinxsistant-next/runtime/bin/python",
+  "selector_python": null,
+  "deployment_file": null,
   "deployment_sha256": null,
   "policy_path": null,
   "policy_sha256": null,
-  "selector_python": "/srv/sphinxsistant/runtime/bin/python",
-  "app_checkout": "/srv/sphinxsistant/app",
-  "app_python": "/srv/sphinxsistant/runtime/bin/python",
-  "state_root": "/srv/sphinxsistant/state",
-  "storage_root": "/srv/sphinxsistant/corpora",
+  "state_root": "/srv/sphinxsistant-next/state",
+  "storage_root": "/srv/sphinxsistant-next/corpora",
   "bind": "127.0.0.1",
-  "port": 17861,
-  "health_port": 17862,
+  "port": 7861,
+  "health_port": 7862,
   "execution_enabled": false,
   "automatic_updates_enabled": false,
   "allow_initial_parent_start": false,
+  "selector_timeout_seconds": 14400,
+  "expert": {
+    "enabled": false,
+    "qa_path": null
+  },
+  "application_maintenance": {
+    "enabled": false
+  },
   "queries": [
     {
       "query": "What should I do if cl is not found when building SPHinXsim on Windows?",
       "expected_source_path": "repos/SPHinXsim/docs/installation-windows.md"
     }
-  ],
-  "expert": {
-    "enabled": false,
-    "qa_path": null
-  }
+  ]
 }

@@ -14,7 +14,7 @@ def preflight(settings):
     deployment=Path(settings['deployment_file'])
     require(digest(deployment)==settings['deployment_sha256'],'DEPLOYMENT_PIN_MISMATCH')
     config=genuine._shape(read(deployment))
-    require(config['repository']=='XiangruZhang007/SPHinXsistant-CI-Test','PERSONAL_REPOSITORY_REQUIRED')
+    require(config['repository']=='Xiangyu-Hu/SPHinXsistant','PRODUCTION_REPOSITORY_REQUIRED')
     os.environ['AUTOMATIC_LIFECYCLE_POLICY_PATH']=settings['policy_path']
     os.environ['AUTOMATIC_LIFECYCLE_POLICY_SHA256']=settings['policy_sha256']
     genuine._checkout(project,config)
@@ -45,7 +45,11 @@ def run(settings,operation,work):
         require(store.head()==view['head'],'SELECTION_CHANGED')
     finally:
         os.environ.pop('TRUSTED_RELEASE_TOKEN',None)
-    return {'status':'INITIAL_PARENT_ONLY' if view['generation']==0 else 'ADMITTED_PUBLISHED_VERSION',
+    from src.corpus_snapshot import checked_file, read_json, digest as canonical_digest
+    construction = read_json(checked_file(folder, 'build-contract.json'))
+    require(canonical_digest(construction) == policy['build_fingerprint'], 'SELECTED_BUILD_CONTRACT_MISMATCH')
+    return {'construction': {'build_fingerprint': policy['build_fingerprint'], 'contract': construction},
+            'status':'INITIAL_PARENT_ONLY'  if view['generation']==0 else 'ADMITTED_PUBLISHED_VERSION',
             'generation':view['generation'],'state_sha':view['head'],'parent':parent,
             'corpus_path':str(folder/'corpus.jsonl'),'evidence_directory':str(Path(work).resolve()),
             'policy_sha256':policy['policy_sha256'],'implementation_revision':config['implementation_revision'],

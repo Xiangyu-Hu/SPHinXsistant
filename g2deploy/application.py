@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import sys
 from .common import require, digest
-from . import expert
+from . import expert, provenance
 
 def corpus_env(project):
     # Support the inspected app only. Fail closed for hard-coded/unknown variants.
@@ -31,6 +31,7 @@ def bind(spec):
     project=Path(spec['app_checkout']).resolve(); path=Path(spec['corpus_path']).resolve()
     require(digest(path)==spec['corpus_sha256'],'CORPUS_DIGEST_MISMATCH')
     expert.bind_environment(spec)
+    provenance.bind_environment(spec)
     key=corpus_env(project);os.environ[key]=str(path)
     sys.path.insert(0,str(project))
     from src import grounded_answer_v1, retrieval_v1
@@ -67,7 +68,9 @@ def bind(spec):
             results.append({'query':probe['query'],'chunk_ids':ids})
         require(digest(path)==spec['corpus_sha256'],'CORPUS_CHANGED_DURING_LOAD')
         expert_proof=expert.binding(assistants[0],spec)
-        proof={'expert':expert_proof,'corpus_path':str(path),'corpus_sha256':spec['corpus_sha256'],'records':len(rows),
+        proof={'metadata':provenance.binding(assistants[0],spec),
+               'application_identity':spec.get('application_source',{}).get('identity'),
+               'expert':expert_proof,'corpus_path':str(path),'corpus_sha256':spec['corpus_sha256'],'records':len(rows),
                'complete_records_equal':True,'callbacks_share_assistant':True,
                'retriever_class':'src.retrieval_v1.RetrievalV1','corpus_environment_variable':key,
                'retrieval':results,'verification_scope':'LOADING_AND_RETRIEVER_HEALTH_ONLY','llm_calls':False,'app_id':app.app_id,'os_isolation':'NOT_PROVIDED'}

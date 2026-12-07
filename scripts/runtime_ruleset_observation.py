@@ -16,8 +16,8 @@ MODE = 'OWNER_PINNED_WITH_LIVE_PUBLIC_PROJECTION'
 MODEL = 'OWNER_MANAGED_GOVERNANCE_V1'
 RISK = 'CURRENT_BYPASS_CONFIGURATION_UNVERIFIABLE'
 OWNER_RISK = 'OWNER_CAN_CHANGE_RULES_AND_ROLL_BACK_BETWEEN_OBSERVATIONS'
-REPOSITORY = 'XiangruZhang007/SPHinXsistant-CI-Test'
-REPOSITORY_ID, OWNER_ID, APP_ID = 1455203884, 239840087, 5855475
+REPOSITORY = 'Xiangyu-Hu/SPHinXsistant'
+REPOSITORY_ID, OWNER_ID, APP_ID = 1375879845, 37415154, 6026750
 ROW = {'id', 'target', 'enforcement', 'conditions', 'bypass_actors', 'rules'}
 MANUAL_FIELDS = {'schema_version', 'trust_model', 'repository', 'repository_id', 'owner_id',
     'workflow_path', 'default_branch', 'implementation_contract_sha256', 'valid_from',
@@ -163,12 +163,12 @@ def load(project, policy, *, default_branch, governance_sha256, operation, now=N
          and type(policy['repository_id']) is int and type(evidence['repository_id']) is int
          and policy['repository_id'] == evidence['repository_id'] == REPOSITORY_ID
          and type(evidence['owner_id']) is int and evidence['owner_id'] == OWNER_ID
-         and evidence['default_branch'] == default_branch == 'ci-upstream-refresh',
+         and evidence['default_branch'] == default_branch == 'main',
          'RUNTIME_OBSERVATION_DOMAIN_MISMATCH')
     if operation == 'MANUAL_R4':
         need(type(policy['owner_id']) is int and policy['owner_id'] == OWNER_ID,
              'RUNTIME_OBSERVATION_OWNER_MISMATCH')
-    need(canonical(evidence['observer']) == canonical({'id': OWNER_ID, 'login': 'XiangruZhang007',
+    need(canonical(evidence['observer']) == canonical({'id': OWNER_ID, 'login': 'Xiangyu-Hu',
         'repository_admin_observed': True}), 'RUNTIME_OWNER_OBSERVER_REQUIRED')
     need(all(type(evidence[k]) is int and type(policy[k]) is int and evidence[k] == policy[k] > 0
         for k in ('history_ruleset_id', 'writer_ruleset_id', 'writer_integration_id'))

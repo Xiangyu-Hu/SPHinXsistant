@@ -1,0 +1,17 @@
+[Unit]
+Description=SPHinXsistant saved verified application
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=@APP_CHECKOUT@
+EnvironmentFile=@PRIVATE_APP_ENV_FILE@
+ExecStart=@APP_PYTHON@ -B @APP_CHECKOUT@/scripts/serve_verified_application.py --config @PRIVATE_CONFIG@
+Restart=on-failure
+RestartSec=10
+KillMode=process
+TimeoutStopSec=30
+UMask=0077
+
+[Install]
+WantedBy=default.target

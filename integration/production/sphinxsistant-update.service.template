@@ -1,0 +1,12 @@
+[Unit]
+Description=SPHinXsistant verified corpus update
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_CHECKOUT@
+EnvironmentFile=@PRIVATE_APP_ENV_FILE@
+EnvironmentFile=@PRIVATE_READER_ENV_FILE@
+ExecStart=@APP_PYTHON@ -B -m g2deploy.cli --config @PRIVATE_CONFIG@ update
+KillMode=process
+TimeoutStartSec=10h
+UMask=0077

@@ -409,6 +409,8 @@ def parse_args() -> argparse.Namespace:
     modes.add_argument("--input-dir", help="One tester directory under data/user_testing/.")
     modes.add_argument("--all-sessions", action="store_true", help="Export sessions from all non-development tester directories.")
     parser.add_argument("--output", help="Optional Markdown output path; valid only with --session.")
+    parser.add_argument("--user-testing-root", type=Path, default=USER_TESTING_ROOT,
+                        help="Explicit local persistent feedback root; no remote submission.")
     args = parser.parse_args()
     if args.output and not args.session:
         parser.error("--output is valid only with --session.")
@@ -419,21 +421,21 @@ def main() -> int:
     args = parse_args()
     try:
         if args.session:
-            output = export_session(args.session, output_path=args.output)
+            output = export_session(args.session, output_path=args.output, user_testing_root=args.user_testing_root)
             print(f"Markdown report generated: {output}")
             return 0
         if args.input_dir:
-            paths = discover_sessions_for_input_dir(args.input_dir)
-            outputs = export_batch(paths)
+            paths = discover_sessions_for_input_dir(args.input_dir, user_testing_root=args.user_testing_root)
+            outputs = export_batch(paths, user_testing_root=args.user_testing_root)
             print(f"Sessions scanned: {len(paths)}")
             print(f"Markdown reports generated: {len(outputs)}")
-            print(f"Output root: {USER_TESTING_ROOT / EXPORTS_DIRNAME}")
+            print(f"Output root: {args.user_testing_root / EXPORTS_DIRNAME}")
             return 0
-        paths, excluded = discover_all_sessions()
-        outputs = export_batch(paths)
+        paths, excluded = discover_all_sessions(user_testing_root=args.user_testing_root)
+        outputs = export_batch(paths, user_testing_root=args.user_testing_root)
         print(f"Sessions scanned: {len(paths)}")
         print(f"Markdown reports generated: {len(outputs)}")
-        print(f"Output root: {USER_TESTING_ROOT / EXPORTS_DIRNAME}")
+        print(f"Output root: {args.user_testing_root / EXPORTS_DIRNAME}")
         if excluded:
             print(f"Development-only testers excluded: {', '.join(excluded)}")
         return 0

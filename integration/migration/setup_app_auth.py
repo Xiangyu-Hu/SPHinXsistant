@@ -25,7 +25,23 @@ REPOSITORY_ID = 1375879845
 OWNER_ID = 37415154
 PERMISSIONS = {'administration':'write','actions_variables':'write','secrets':'write',
               'environments':'write','actions':'read','contents':'read','metadata':'read'}
+# PERMISSIONS retains the historical installation profile for old evidence.
+# Only this explicitly reviewed Contents transition is accepted, never a subset
+# or arbitrary new permission granted to an installation.
+UPGRADED_PERMISSIONS = {**PERMISSIONS, 'contents':'write'}
+OPERATION_PERMISSIONS = {
+    # Complete ruleset inspection must expose bypass_actors, which GitHub only
+    # returns with ruleset write access. Inspect itself still performs GET only.
+    'inspect': {'administration':'write','actions_variables':'read','secrets':'read',
+                'actions':'read','contents':'read','metadata':'read'},
+    'variables': {'actions_variables':'write','metadata':'read'},
+    'environments': {'administration':'write','metadata':'read'},
+    'rulesets': {'administration':'write','metadata':'read'},
+    'secrets': {'secrets':'write','metadata':'read'},
+    'branch_cutover': {'administration':'write','contents':'write','metadata':'read'},
+}
 USE_CONFIRMATION = 'USE SETUP INSTALLATION '+REPOSITORY
+CUTOVER_CONFIRMATION = 'CUTOVER main TO legacy-backup AND next-integration TO main IN '+REPOSITORY
 
 class AuthError(Exception): pass
 class AuthHttpError(AuthError):
@@ -35,6 +51,20 @@ class AuthHttpError(AuthError):
 
 def require(ok, reason):
     if not ok: raise AuthError(reason)
+
+def permission_profile(value):
+    require(isinstance(value,dict) and value in (PERMISSIONS,UPGRADED_PERMISSIONS),
+            'UNEXPECTED_SETUP_PERMISSION_PROFILE; no automatic escalation')
+    return dict(value)
+
+def permits(granted, requested):
+    levels={'read':1,'write':2}
+    return all(level in levels and granted.get(name) in levels
+               and levels[granted[name]]>=levels[level] for name,level in requested.items())
+
+def required_permissions(operation):
+    require(operation in OPERATION_PERMISSIONS,'UNKNOWN_SETUP_OPERATION')
+    return dict(OPERATION_PERMISSIONS[operation])
 
 def outside_workspace(path):
     path=Path(path).resolve()
@@ -125,13 +155,13 @@ def check_app(raw):
     require(raw.get('id')==APP_ID and raw.get('name')==APP_NAME
         and raw.get('owner',{}).get('login')==APP_OWNER
         and raw.get('owner',{}).get('id')==APP_OWNER_ID,'SETUP_APP_IDENTITY_MISMATCH')
-    require(raw.get('permissions')==PERMISSIONS,'SETUP_APP_PERMISSION_MISMATCH; no automatic escalation')
+    permissions=permission_profile(raw.get('permissions'))
     require(raw.get('events')==[],'UNEXPECTED_SETUP_APP_EVENTS')
     slug=raw.get('slug','')
     require(re.fullmatch('[a-z0-9-]+',slug) and raw.get('html_url')=='https://github.com/apps/'+slug,
             'UNEXPECTED_SETUP_APP_URL')
     return {'id':APP_ID,'name':APP_NAME,'owner':{'id':APP_OWNER_ID,'login':APP_OWNER},
-            'slug':slug,'html_url':raw['html_url'],'permissions':dict(PERMISSIONS),'events':[]}
+            'slug':slug,'html_url':raw['html_url'],'permissions':permissions,'events':[]}
 
 def check_repository(raw):
     require(raw.get('id')==REPOSITORY_ID and raw.get('full_name')==REPOSITORY
@@ -144,7 +174,7 @@ def check_installation(raw, expected_id=None):
         and raw.get('account',{}).get('login')=='Xiangyu-Hu','SETUP_INSTALLATION_IDENTITY_MISMATCH')
     require(raw.get('repository_selection')=='selected','SETUP_SELECTED_REPOSITORY_REQUIRED')
     require('suspended_at' in raw and raw['suspended_at'] is None,'SETUP_INSTALLATION_SUSPENDED_OR_UNKNOWN')
-    require(raw.get('permissions')==PERMISSIONS,'SETUP_INSTALLATION_PERMISSION_MISMATCH')
+    permission_profile(raw.get('permissions'))
     return raw['id']
 
 class SetupSession:
@@ -153,6 +183,8 @@ class SetupSession:
         self.signer=signer;self.http=transport or Transport();self.clock=clock
         self.authorization=authorization;self.installation_id=installation_id
         self._credential=None;self._expires=0;self._closed=False
+        self.registered_permissions=None;self.installation_permissions=None
+        self._credential_operation=None;self._credential_permissions=None
 
     def _app(self,method,path,body=None):
         require(not self._closed,'SETUP_SESSION_CLOSED')
@@ -175,7 +207,7 @@ class SetupSession:
 
     def discover(self):
         require(self.authorization==USE_CONFIRMATION,'INSTALLATION_ACCESS_AUTHORIZATION_REQUIRED')
-        check_app(self._app('GET','/app'))
+        app=check_app(self._app('GET','/app'))
         try:raw=self._app('GET','/repos/'+REPOSITORY+'/installation')
         except AuthHttpError as error:
             if error.status==404:raise AuthError('SETUP_INSTALLATION_UNAVAILABLE; absent or inaccessible') from None
@@ -183,6 +215,11 @@ class SetupSession:
         found=check_installation(raw,self.installation_id)
         exact=self._app('GET','/app/installations/'+str(found))
         check_installation(exact,found)
+        require(exact['permissions']==raw['permissions'],'SETUP_INSTALLATION_CHANGED_DURING_DISCOVERY')
+        require(permits(app['permissions'],exact['permissions']),
+                'INSTALLATION_PERMISSION_EXCEEDS_REGISTRATION')
+        self.registered_permissions=dict(app['permissions'])
+        self.installation_permissions=dict(exact['permissions'])
         self.installation_id=found
         return found
 
@@ -214,20 +251,47 @@ class SetupSession:
             'installation_id':self.installation_id,'account_id':OWNER_ID,
             'repository_id':REPOSITORY_ID,'repository':REPOSITORY,
             'repository_selection':'selected','full_grant_repository_ids':[REPOSITORY_ID],
-            'permissions':dict(PERMISSIONS),'suspended_at':None}
+            'permissions':dict(self.installation_permissions),
+            'registered_permissions':dict(self.registered_permissions),'suspended_at':None}
 
-    def credential(self):
+    def operation_status(self, operation):
+        """Live, scope-audited permission observation; never authorizes execution."""
+        required=required_permissions(operation);principal=self.principal()
+        allowed=permits(principal['permissions'],required)
+        return {'operation':operation,'registered_permissions':dict(self.registered_permissions),
+            'installation_permissions':dict(self.installation_permissions),
+            'required_permissions':required,'token_permissions_if_authorized':required,
+            'requested_token_permissions':dict(self._credential_permissions) if self._credential_permissions else None,
+            'permission_status':'GRANTED' if allowed else 'NOT_GRANTED',
+            'contents_upgrade':'PENDING_OWNER_APPROVAL' if self.registered_permissions['contents']=='write'
+                and self.installation_permissions['contents']=='read' else 'NO_PENDING_CONTENTS_UPGRADE',
+            'execution_authorization':'NOT_GRANTED_BY_OBSERVATION'}
+
+    def credential(self, operation='inspect', *, authorization=None):
         require(not self._closed,'SETUP_SESSION_CLOSED')
-        if self._credential and self.clock()+60<self._expires:return self._credential
+        permissions=required_permissions(operation)
+        if operation=='branch_cutover':
+            require(authorization==CUTOVER_CONFIRMATION,'EXPLICIT_BRANCH_CUTOVER_AUTHORIZATION_REQUIRED')
+            try:
+                self.principal()
+                require(permits(self.installation_permissions,permissions),
+                        'SETUP_OPERATION_PERMISSION_NOT_GRANTED: '+operation)
+            except AuthError:
+                self.close_credentials()
+                raise
+        if self._credential and self._credential_operation==operation and self.clock()+60<self._expires:
+            return self._credential
         if self._credential:
-            old=self._credential;self._credential=None;self._revoke(old);del old
-        self.principal()  # Recheck App, grant and suspension before every renewal.
+            self.close_credentials()
+        if operation!='branch_cutover':self.principal()
+        require(permits(self.installation_permissions,permissions),
+                'SETUP_OPERATION_PERMISSION_NOT_GRANTED: '+operation)
         raw=self._app('POST','/app/installations/'+str(self.installation_id)+'/access_tokens',
-            {'repository_ids':[REPOSITORY_ID],'permissions':dict(PERMISSIONS)})
+            {'repository_ids':[REPOSITORY_ID],'permissions':permissions})
         credential=raw.get('token')
         require(isinstance(credential,str) and credential,'SETUP_CREDENTIAL_MISSING')
         try:
-            require(raw.get('permissions')==PERMISSIONS,'SETUP_CREDENTIAL_PERMISSION_MISMATCH')
+            require(raw.get('permissions')==permissions,'SETUP_CREDENTIAL_PERMISSION_MISMATCH')
             require(len(raw.get('repositories',[]))==1,'EXCESSIVE_SETUP_CREDENTIAL_SCOPE')
             check_repository(raw['repositories'][0])
             expires=dt.datetime.fromisoformat(raw['expires_at'].replace('Z','+00:00')).timestamp()
@@ -236,6 +300,7 @@ class SetupSession:
             self._revoke(credential)
             raise AuthError('SETUP_CREDENTIAL_REJECTED') from None
         self._credential=credential;self._expires=expires
+        self._credential_operation=operation;self._credential_permissions=dict(permissions)
         return self._credential
 
     def uninstall(self, expected_id, confirmation):
@@ -258,6 +323,7 @@ class SetupSession:
 
     def close_credentials(self):
         credential=self._credential;self._credential=None;self._expires=0
+        self._credential_operation=None;self._credential_permissions=None
         if credential:
             try:self._revoke(credential)
             finally:del credential

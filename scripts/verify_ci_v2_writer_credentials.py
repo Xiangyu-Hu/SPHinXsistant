@@ -13,17 +13,18 @@ import time
 import urllib.error
 import urllib.request
 
-REPOSITORY = 'XiangruZhang007/SPHinXsistant-CI-Test'
-REPOSITORY_ID = 1455203884
-OWNER_ID = 239840087
-APP_ID = 5855475
-INSTALLATION_ID = 184185108
+REPOSITORY = 'Xiangyu-Hu/SPHinXsistant'
+REPOSITORY_ID = 1375879845
+OWNER_ID = 37415154
+APP_ID = 6026750
+INSTALLATION_ID = 188308400
 WORKFLOW = '.github/workflows/ci_v2_writer_credentials.yml'
-ENVIRONMENTS = {'ci-v2-audit-writer': 28077782729, 'ci-v2-automatic-writer': 28321116175}
+from src.production_destination import resources, require_provisioned
+ENVIRONMENTS = resources()['environments']
 PERMISSIONS = {'contents': 'write', 'metadata': 'read'}
 OBSERVATION_PATH = 'configs/ci_v2_credential_ruleset_observation.json'
-OBSERVATION_SHA256 = '9ef10a72656ada46ae8586e2f3511ec39ecb3dcd0de38f8194ae1d3b18a08381'
-RULESET_IDS = (27770139, 27793434)
+OBSERVATION_SHA256 = resources()['credential_observation_sha256']
+RULESET_IDS = tuple(resources()['rulesets'][k] for k in ('history','source'))
 PROJECT = Path(__file__).resolve().parents[1]
 
 
@@ -44,9 +45,9 @@ def api(method, path, token, body=None):
         ('POST', '/app/installations/' + str(INSTALLATION_ID) + '/access_tokens'),
         ('GET', '/installation/repositories?per_page=100'), ('DELETE', '/installation/token'),
         ('GET', '/repos/' + REPOSITORY),
-        ('GET', '/repos/' + REPOSITORY + '/git/ref/heads/ci-upstream-refresh'),
-        ('GET', '/repos/' + REPOSITORY + '/rulesets/27770139'),
-        ('GET', '/repos/' + REPOSITORY + '/rulesets/27793434'),
+        ('GET', '/repos/' + REPOSITORY + '/git/ref/heads/main'),
+        ('GET', '/repos/' + REPOSITORY + '/rulesets/' + str(RULESET_IDS[0])),
+        ('GET', '/repos/' + REPOSITORY + '/rulesets/' + str(RULESET_IDS[1])),
     } or method == 'GET' and path in {
         '/repos/' + REPOSITORY + '/environments/' + name + suffix
         for name in ENVIRONMENTS for suffix in ('', '/deployment-branch-policies?per_page=100')
@@ -76,7 +77,7 @@ def validate_observation(value, now=None):
          and value['purpose'] == 'CREDENTIAL_VERIFICATION_ONLY'
          and value['repository'] == REPOSITORY and value['repository_id'] == REPOSITORY_ID
          and value['source'] == 'AUTHENTICATED_OWNER_CLI'
-         and value['observer'] == {'id': OWNER_ID, 'login': 'XiangruZhang007', 'repository_admin_observed': True}
+         and value['observer'] == {'id': OWNER_ID, 'login': 'Xiangyu-Hu', 'repository_admin_observed': True}
          and value['authorization'] == 'NOT_GRANTED'
          and value['repository_data_writes'] == 'NOT_AUTHORIZED', 'INVALID_OWNER_OBSERVATION')
     need(re.fullmatch('[0-9a-f]{40}', value['reviewed_base_sha']) is not None, 'INVALID_OBSERVATION_REVISION')
@@ -86,13 +87,13 @@ def validate_observation(value, now=None):
          and 0 < (end - start).total_seconds() <= 21600, 'OWNER_OBSERVATION_EXPIRED_OR_INVALID')
     rows = value['rulesets']
     need(isinstance(rows, list) and [r.get('id') for r in rows] == list(RULESET_IDS), 'OBSERVATION_RULESET_DOMAIN_MISMATCH')
-    for row, target, kinds in zip(rows, ('ci-v2-authority-audit/*', 'ci-upstream-refresh'),
+    for row, target, kinds in zip(rows, ('ci-v2-authority-audit/*', 'main'),
             ({'deletion', 'non_fast_forward', 'required_linear_history'}, {'deletion', 'non_fast_forward', 'pull_request'})):
         need(set(row) == {'id', 'target', 'enforcement', 'conditions', 'bypass_actors', 'rules'}
              and row['target'] == 'branch' and row['enforcement'] == 'active'
              and row['conditions'] == {'ref_name': {'include': ['refs/heads/' + target], 'exclude': []}}
              and row['bypass_actors'] == [] and kinds <= {r.get('type') for r in row['rules']}, 'OWNER_OBSERVATION_PROTECTION_MISMATCH')
-        if row['id'] == 27793434:
+        if row['id'] == RULESET_IDS[1]:
             pr = next(r['parameters'] for r in row['rules'] if r['type'] == 'pull_request')
             need(pr.get('required_approving_review_count', 0) >= 1 and pr.get('require_code_owner_review') is True
                  and pr.get('dismiss_stale_reviews_on_push') is True, 'CODEOWNERS_PROTECTION_REQUIRED')
@@ -132,6 +133,7 @@ def observe_rulesets(token, observation, call=api):
 
 
 def preflight(env, call=api, observation=None):
+    require_provisioned()
     name = env.get('WRITER_ENVIRONMENT')
     need(name in ENVIRONMENTS and env.get('GITHUB_ACTIONS') == 'true'
          and env.get('RUNNER_ENVIRONMENT') == 'github-hosted'
@@ -140,21 +142,21 @@ def preflight(env, call=api, observation=None):
          and env.get('GITHUB_ACTOR_ID') == str(OWNER_ID)
          and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
          and env.get('GITHUB_RUN_ATTEMPT') == '1'
-         and env.get('GITHUB_REF') == 'refs/heads/ci-upstream-refresh'
-         and env.get('GITHUB_WORKFLOW_REF') == REPOSITORY + '/' + WORKFLOW + '@refs/heads/ci-upstream-refresh'
+         and env.get('GITHUB_REF') == 'refs/heads/main'
+         and env.get('GITHUB_WORKFLOW_REF') == REPOSITORY + '/' + WORKFLOW + '@refs/heads/main'
          and env.get('GITHUB_SHA') == env.get('GITHUB_WORKFLOW_SHA'), 'UNTRUSTED_VERIFICATION_CONTEXT')
     token = env.get('GH_TOKEN', '')
     need(bool(token), 'READER_TOKEN_REQUIRED')
     root = '/repos/' + REPOSITORY
     repo = call('GET', root, token)
     need(repo.get('id') == REPOSITORY_ID and repo.get('owner', {}).get('id') == OWNER_ID
-         and repo.get('default_branch') == 'ci-upstream-refresh', 'REPOSITORY_MISMATCH')
+         and repo.get('default_branch') == 'main', 'REPOSITORY_MISMATCH')
     run = call('GET', root + '/actions/runs/' + env['GITHUB_RUN_ID'] + '/attempts/1', token)
     need(run.get('event') == 'workflow_dispatch' and run.get('run_attempt') == 1
          and run.get('head_sha') == env['GITHUB_SHA'] and run.get('path') == WORKFLOW
          and run.get('actor', {}).get('id') == run.get('triggering_actor', {}).get('id') == OWNER_ID,
          'OWNER_RUN_MISMATCH')
-    ref = call('GET', root + '/git/ref/heads/ci-upstream-refresh', token)
+    ref = call('GET', root + '/git/ref/heads/main', token)
     need(ref.get('object', {}).get('sha') == env['GITHUB_SHA'], 'STALE_PROTECTED_REVISION')
     environment = call('GET', root + '/environments/' + name, token)
     need(environment.get('id') == ENVIRONMENTS[name] and environment.get('name') == name
@@ -171,7 +173,7 @@ def preflight(env, call=api, observation=None):
              'MANUAL_REVIEWER_MISMATCH')
     branches = call('GET', root + '/environments/' + name + '/deployment-branch-policies?per_page=100', token)
     need(branches.get('total_count') == 1 and len(branches.get('branch_policies', [])) == 1
-         and {k: branches['branch_policies'][0].get(k) for k in ('name', 'type')} == {'name': 'ci-upstream-refresh', 'type': 'branch'},
+         and {k: branches['branch_policies'][0].get(k) for k in ('name', 'type')} == {'name': 'main', 'type': 'branch'},
          'ENVIRONMENT_BRANCH_MISMATCH')
     observation = load_observation() if observation is None else validate_observation(observation)
     visibility = observe_rulesets(token, observation, call)
@@ -203,10 +205,11 @@ def jwt(private_key):
 
 
 def verify_credentials(app_jwt, call=api, observation=None):
+    require_provisioned()
     observation = load_observation() if observation is None else validate_observation(observation)
     capabilities = {}
     app = call('GET', '/app', app_jwt)
-    need(app.get('id') == APP_ID and app.get('slug') == 'sphinxsistant-audit-writer'
+    need(app.get('id') == APP_ID and app.get('slug') == 'sphinxsistant-production-writer'
          and app.get('permissions') == PERMISSIONS, 'APP_IDENTITY_OR_PERMISSION_MISMATCH')
     installation = call('GET', '/app/installations/' + str(INSTALLATION_ID), app_jwt)
     need(installation.get('id') == INSTALLATION_ID and installation.get('app_id') == APP_ID

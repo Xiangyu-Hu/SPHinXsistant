@@ -7,6 +7,12 @@ Apply, source push and hosted acceptance remain unexecuted. Do not run remote
 modes without the appropriate authorization. Preparation also consults official
 GitHub documentation and authentic local artifacts.
 
+For the later final-main preparation, see BRANCH_CUTOVER.md,
+FINAL_MAIN_AUTHORITY_PREPARATION.md and PROFESSOR_SESSION.md. The documents and
+preparation/ templates are not executable authority; no temporary full authority
+binding is prepared for next-integration. Setup authentication now distinguishes
+registration, installation grant, requested token and per-operation permissions.
+
 For the current isolated-branch strategy, start with ISOLATED_BRANCH_MIGRATION.md
 and KNOWN_AUDIT_FINDINGS.md. Historical workflows must remain inert references;
 the current main-bound configuration tool is not a next-integration Writer plan.

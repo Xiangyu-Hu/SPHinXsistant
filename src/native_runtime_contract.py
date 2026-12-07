@@ -11,6 +11,7 @@ from .corpus_snapshot import checked_file, digest, file_digest, read_json
 # Actual automatic path and its trust/transport dependencies, not legacy contract
 # constructors (which recursively pin unrelated applications/evaluators).
 FILES = (
+    'src/production_destination.py','configs/production_resources.json',
     'src/native_runtime_contract.py','src/automatic_lifecycle_policy.py',
     'src/automatic_lifecycle.py','src/automatic_candidate.py','src/automatic_release.py',
     'src/automatic_writer.py','src/derived_parent_registry.py',
@@ -25,7 +26,8 @@ FILES = (
     'scripts/runtime_ruleset_observation.py','scripts/parent_authority_writer_gate.py',
     'scripts/parent_authority_writer_bootstrap.py','scripts/automatic_lifecycle.py',
     '.github/workflows/upstream_refresh.yml')
-EVALUATOR_FILES = ('src/approval_evidence.py','src/research_quality.py',
+EVALUATOR_FILES = (
+    'src/approval_evidence.py','src/research_quality.py',
     'src/retrieval_evaluation_criteria.py','src/retrieval_evaluation_io.py',
     'src/retrieval_evaluation_v2.py','src/retrieval_evaluation_reports.py',
     'src/full_retrieval_regression.py','src/remediation_evaluation.py','src/retrieval_identity_diagnostics.py','src/version_aware_evidence.py')
@@ -51,7 +53,7 @@ def components(project):
             r2['parameters']['k1'],r2['parameters']['b'])['fingerprint'],
         'benchmark': file_digest(Path(project)/g.ev.BENCHMARK),
         'evaluation': digest(hashes(project,EVALUATOR_FILES)),
-        'admission': digest(hashes(project,('src/quality_admission.py','src/admission_evidence.py'))),
+        'admission': digest(hashes(project,('src/quality_admission.py','src/admission_evidence.py','src/reference_applicability.py'))),
         'lifecycle': digest(contract(project))}
 
 
@@ -65,6 +67,8 @@ def authority(project,detection_path,config,config_sha):
     from . import automatic_lifecycle_policy as policies
     from .ci_v2_research import frozen_runtime
     need=g.need;project=Path(project)
+    from .production_destination import require_provisioned
+    require_provisioned()
     current,_,current_sha=g.deployment()
     need(current==config and current_sha==config_sha,'DEPLOYMENT_CHANGED_DURING_EXECUTION')
     policy=policies.load(project,config)

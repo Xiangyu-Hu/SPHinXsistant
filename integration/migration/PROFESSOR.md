@@ -1,9 +1,15 @@
 # Professor authorization — SPHinXsistant
 
+For the current session use **PROFESSOR_SESSION.md**. The existing Setup
+installation needs only the pending Contents permission approval, not a repeat
+installation. The initial-installation instructions below are historical reference.
+
 The temporary Setup App identity, owner and permissions have been verified against
 GitHub: **SPHinXsistant-Repository-Setup**, App **5923576**, owned by
 **XiangruZhang007**. It requests temporary Administration, Variables, Secrets and
-Environments write, plus Actions, Contents and Metadata read. This administrative
+Environments write, plus Actions and Metadata read. Contents was initially read;
+the reviewed registration upgrade requests write and still requires actual
+installation-owner approval. Registration and grant are verified separately. This administrative
 installation will be revoked after migration acceptance. It is separate from the
 permanent professor-owned CI Writer.
 
@@ -47,10 +53,14 @@ this setting. It must be observed false; a missing field is not a pass.
 
 After migration acceptance, explicitly authorize removal of the exact temporary
 Setup installation (SETUP_APP.md). Cleanup preserves repository settings and the
-permanent Writer. Installation, destination configuration and uninstall have not
-been executed during preparation.
+permanent Writer. Initial source import and Foundation acceptance are recorded
+separately in private stage evidence; they are not permanent CI authority.
+Uninstall remains separately authorized and unexecuted.
 
-## Professor-local fallback
+## Professor-local fallback (historical reference)
+
+The current recommended session uses no terminal or PAT; do not ask the professor
+to provide personal credentials for it.
 
 If preferred, run the README's original Inspect/Plan/Apply/Verify commands using
 your existing sufficiently authorized gh session on your own machine. A temporary

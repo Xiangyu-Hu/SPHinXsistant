@@ -12,9 +12,12 @@ import threading
 import time
 from .common import digest, read, require
 from .application import bind
-from . import expert
+from . import expert, provenance
 
 def verify_pins(spec):
+    if spec.get('application_source'):
+        from .maintenance import verify_source
+        verify_source(spec['application_source'], spec['app_checkout'])
     for name,pin in spec['app_pins'].items():
         require(digest(Path(spec['app_checkout'])/name)==pin,'APPLICATION_SOURCE_CHANGED')
 
@@ -49,6 +52,8 @@ def main():
                 require((probe['expected_chunk_id'] in [h.record['chunk_id'] for h in hits]) if 'expected_chunk_id' in probe else
                         any(h.record['source_path']==probe['expected_source_path'] for h in hits),'RUNNING_RETRIEVAL_MISMATCH')
                 assistant=inspect.getclosurevars(callbacks[0]).nonlocals['assistant']
+                verify_pins(spec)
+                require(provenance.binding(assistant,spec)==proof['metadata'],'RUNNING_METADATA_CHANGED')
                 require(expert.binding(assistant,spec)==proof['expert'],'RUNNING_EXPERT_CHANGED')
                 value={'pid':os.getpid(),'nonce':spec['nonce'],'identity':spec['identity'],**proof}
                 raw=json.dumps(value).encode();self.send_response(200)

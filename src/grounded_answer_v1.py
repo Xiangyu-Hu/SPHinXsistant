@@ -177,8 +177,12 @@ class GroundedAnswerV1:
 
     def __init__(self, corpus_path: Path):
         self.retriever = RetrievalV1(corpus_path)
+        from .corpus_metadata import CorpusMetadata
+        self.metadata_context = CorpusMetadata(self.retriever.records, corpus_path,
+            os.environ.get('SPHINX_CORPUS_METADATA') or os.environ.get('SPHINX_EXPERT_CORPUS_METADATA'),
+            retriever=self.retriever)
         self.expert_skill = ExpertGroundedAnsweringSkill.from_environment(
-            self.retriever.records, corpus_path)
+            self.retriever.records, corpus_path, metadata_context=self.metadata_context)
 
     def answer(
         self,

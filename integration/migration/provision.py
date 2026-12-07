@@ -132,8 +132,11 @@ class GitHub:
         need(method=='GET' or self.writable_path(method,path),'API_WRITE_DENIED')
         if self.setup_session:
             need(path!='/user' and path!=self.base+'/installation','SETUP_ENDPOINT_REQUIRES_DIFFERENT_AUTHENTICATION')
+            relative=path[len(self.base):]
+            operation=('inspect' if method=='GET' else 'variables' if relative.startswith('/actions/variables')
+                       else 'environments' if relative.startswith('/environments/') else 'rulesets')
             try:
-                return self.setup_session.http.request(method,path,self.setup_session.credential(),body)
+                return self.setup_session.http.request(method,path,self.setup_session.credential(operation),body)
             except setup.AuthHttpError as error:raise ApiError(error.status,method) from None
             except setup.AuthError:raise Refused('SETUP_AUTHENTICATION_FAILED; no blind write retry') from None
         args=['gh','api','--hostname','github.com','--method',method,'-H','Accept: application/vnd.github+json',
@@ -157,7 +160,7 @@ class GitHub:
         kwargs={}
         if self.setup_session:
             need(value.encode().strip()!=bytes(self.setup_session.signer.key).strip(),'SETUP_KEY_CANNOT_BECOME_WRITER_SECRET')
-            try:credential=self.setup_session.credential()
+            try:credential=self.setup_session.credential('secrets')
             except setup.AuthError:raise Refused('SETUP_SECRET_AUTHENTICATION_FAILED') from None
             # gh receives an installation credential only in its child environment.
             # No gh auth login/config write, global environment change or argv token.
@@ -313,11 +316,17 @@ def check_observation(obs):
     need(obs.get('identity')==IDENTITY and obs.get('fingerprint')==state_hash(obs),'INVALID_OBSERVATION')
     actor=obs.get('resources',{}).get('actor') or {}
     if actor.get('kind')=='setup_installation':
+        try:
+            granted=setup.permission_profile(actor.get('permissions'))
+            registered=setup.permission_profile(actor.get('registered_permissions',granted))
+        except setup.AuthError:raise Refused('VERIFIED_SETUP_PERMISSION_PROFILE_REQUIRED') from None
+        need(setup.permits(registered,granted),'INVALID_SETUP_REGISTERED_GRANT_RELATION')
+        extra={'registered_permissions':registered} if 'registered_permissions' in actor else {}
         need(actor=={'kind':'setup_installation','app_id':setup.APP_ID,'app_owner_id':setup.APP_OWNER_ID,
             'installation_id':actor.get('installation_id'),'account_id':setup.OWNER_ID,
             'repository_id':setup.REPOSITORY_ID,'repository':setup.REPOSITORY,
             'repository_selection':'selected','full_grant_repository_ids':[setup.REPOSITORY_ID],
-            'permissions':setup.PERMISSIONS,'suspended_at':None}
+            'permissions':granted,'suspended_at':None,**extra}
             and type(actor.get('installation_id')) is int and actor['installation_id']>0,
             'VERIFIED_SETUP_INSTALLATION_REQUIRED')
     else:need(actor.get('id')==IDENTITY['owner_id'],'PROFESSOR_OWNER_SESSION_REQUIRED')

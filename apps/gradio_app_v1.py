@@ -37,6 +37,8 @@ from scripts.submit_user_testing_session import (  # noqa: E402
     SubmissionError,
     available_remotes,
     submit_session,
+    submit_configured_session,
+    submission_checkout,
 )
 
 DEFAULT_CORPUS_PATH = PROJECT_ROOT / "data/chunks/source_chunks_v1_combined.jsonl"
@@ -157,6 +159,14 @@ def render_markdown_for_html(markdown_text: str) -> str:
 def build_app() -> gr.Blocks:
     assistant = GroundedAnswerV1(CORPUS_PATH)
     demonstration = runtime_is_demo()
+    feedback_setting = os.environ.get("SPHINX_FEEDBACK_ROOT")
+    feedback_options = {}
+    if feedback_setting and not demonstration:
+        feedback_root = Path(feedback_setting).expanduser()
+        if not feedback_root.is_absolute() or any(p.is_symlink() for p in (feedback_root, *feedback_root.parents)):
+            raise FeedbackPersistenceError("Feedback storage must be an absolute path without symlinks.")
+        feedback_options = {"user_testing_root": feedback_root}
+    submission_options = {"source_user_testing_root": feedback_options["user_testing_root"]} if feedback_options else {}
     # Gradio can cancel queued jobs, but a synchronous HTTP call already running
     # in a worker is allowed to finish. Keep a small per-request marker so a
     # late result cannot overwrite the UI or be logged as successful.
@@ -183,7 +193,7 @@ def build_app() -> gr.Blocks:
     def stop_request(request_control: dict[str, str] | None):
         request_id = (request_control or {}).get("request_id")
         if request_id:
-            cancelled_requests[request_id] = True
+            cancelled_requests.pop(request_id, None)
             print(f"Gradio request cancelled: request_id={request_id[:12]}", flush=True)
         return (
             gr.Button(interactive=True),
@@ -194,7 +204,7 @@ def build_app() -> gr.Blocks:
 
     def request_was_cancelled(request_control: dict[str, str] | None) -> bool:
         request_id = (request_control or {}).get("request_id")
-        return bool(request_id and cancelled_requests.get(request_id, False))
+        return bool(request_id and cancelled_requests.get(request_id, True))
 
     def cancelled_outputs():
         """Leave existing successful UI values untouched after a Stop action."""
@@ -212,7 +222,7 @@ def build_app() -> gr.Blocks:
     def save_helpful_feedback(current_interaction: dict[str, str] | None) -> str:
         try:
             session_file, interaction_id = _feedback_target(current_interaction)
-            mark_interaction_helpful(session_file=session_file, interaction_id=interaction_id)
+            mark_interaction_helpful(session_file=session_file, interaction_id=interaction_id, **feedback_options)
             return "**Feedback saved:** Helpful"
         except FeedbackPersistenceError as error:
             return f"**Feedback not saved:** {error}"
@@ -231,6 +241,7 @@ def build_app() -> gr.Blocks:
             save_needs_review_feedback(
                 session_file=session_file,
                 interaction_id=interaction_id,
+                **feedback_options,
                 category=category or "",
                 comment=comment,
             )
@@ -250,6 +261,7 @@ def build_app() -> gr.Blocks:
             save_suggested_correction(
                 session_file=session_file,
                 interaction_id=interaction_id,
+                **feedback_options,
                 correction=correction,
             )
             return "**Feedback saved:** Suggested correction"
@@ -273,11 +285,12 @@ def build_app() -> gr.Blocks:
             return "**Submission:** Select an available Git remote.", gr.Button(interactive=True)
 
         try:
-            result = submit_session(
+            result = submit_configured_session(
                 session_argument=current_interaction["session_file"],
                 remote=remote,
                 dry_run=mode == "dry-run",
                 no_push=mode == "no-push",
+                **submission_options,
             )
         except PushError as error:
             return (
@@ -324,116 +337,121 @@ def build_app() -> gr.Blocks:
         request_control: dict[str, str] | None,
         current_interaction: dict[str, str] | None,
     ):
-        if request_was_cancelled(request_control):
-            return cancelled_outputs()
-        session_history = list(history) if history is not None else []
-        question = question.strip()
-        if not question:
-            warning = "Please enter a question."
-            warning_markdown = f"> **Warning:** {warning}"
-            callback_outputs = (
-                render_markdown_for_html(warning_markdown),
-                warning_markdown,
-                "",
-                "",
-                f"- **Warning/error:** {warning}",
-                render_markdown_for_html(_history_markdown(session_history)),
-                session_history,
-                logging_state,
-                f"**Status:** {warning}",
+        try:
+            if request_was_cancelled(request_control):
+                return cancelled_outputs()
+            session_history = list(history) if history is not None else []
+            question = question.strip()
+            if not question:
+                warning = "Please enter a question."
+                warning_markdown = f"> **Warning:** {warning}"
+                callback_outputs = (
+                    render_markdown_for_html(warning_markdown),
+                    warning_markdown,
+                    "",
+                    "",
+                    f"- **Warning/error:** {warning}",
+                    render_markdown_for_html(_history_markdown(session_history)),
+                    session_history,
+                    logging_state,
+                    f"**Status:** {warning}",
+                )
+                return (*callback_outputs, gr.Button(interactive=True), gr.Button(interactive=False), None, None)
+            query_fingerprint = hashlib.sha256(question.encode("utf-8")).hexdigest()[:12]
+            print(
+                f"Gradio request: query_sha256={query_fingerprint}, query_len={len(question)}",
+                flush=True,
             )
-            return (*callback_outputs, gr.Button(interactive=True), gr.Button(interactive=False), None, None)
-        query_fingerprint = hashlib.sha256(question.encode("utf-8")).hexdigest()[:12]
-        print(
-            f"Gradio request: query_sha256={query_fingerprint}, query_len={len(question)}",
-            flush=True,
-        )
-        result = assistant.answer(
-            question,
-            int(top_k),
-            model_override=model.strip() or None,
-            base_url_override=base_url.strip() or None,
-            use_environment_base_url=False,
-        )
-        if request_was_cancelled(request_control):
-            request_id = (request_control or {}).get("request_id", "")
-            print(f"Gradio cancelled request finished late: request_id={request_id[:12]}", flush=True)
-            return cancelled_outputs()
-        answer_value = result.get("answer")
-        answer_is_populated = isinstance(answer_value, str) and bool(answer_value.strip())
-        sources = result["sources"]
-        first_source = sources[0]["source_path"] if sources else "(none)"
-        print(
-            "Gradio answer callback: "
-            f"answer_type={type(answer_value).__name__}, "
-            f"answer_is_none={answer_value is None}, "
-            f"answer_len={len(answer_value) if isinstance(answer_value, str) else 0}, "
-            f"success={result.get('success')}",
-            flush=True,
-        )
-        print(f"Gradio result: first_source={first_source}", flush=True)
-        answer_markdown = (
-            answer_value
-            if result.get("success") and answer_is_populated
-            else f"> **Warning:** {result.get('error') or 'LLM returned no displayable answer.'}"
-        )
-        answer_html = render_markdown_for_html(answer_markdown)
-        next_logging_state = logging_state
-        next_current_interaction: dict[str, str] | None = None
-        if result.get("success") and answer_is_populated:
-            try:
-                next_logging_state, session_file, interaction = append_successful_interaction(
-                    session_state=logging_state,
-                    tester_id=tester_id,
-                    query=question,
-                    raw_answer=answer_value,
-                    sources=sources,
-                    model=result.get("model"),
-                    base_url=result.get("base_url"),
-                    top_k=int(top_k),
-                    corpus_revisions=assistant.expert_skill.upstreams,
-                    demonstration=demonstration,
-                )
-                print(
-                    "User-testing interaction logged: "
-                    f"interaction_id={interaction['interaction_id']}, session_file={session_file}",
-                    flush=True,
-                )
-                next_current_interaction = {
-                    "session_file": str(session_file),
-                    "interaction_id": interaction["interaction_id"],
-                }
-            except Exception as error:
-                print(f"User-testing logging failed: {type(error).__name__}", flush=True)
-        entry = {
-            "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "query": question,
-            "model": result.get("model"),
-            "answer": answer_value,
-            "sources": sources,
-            "success": result["success"],
-            "error": result.get("error"),
-        }
-        print(f"History before append: count={len(session_history)}", flush=True)
-        updated_history = [*session_history, entry]
-        print(f"History after append: count={len(updated_history)}", flush=True)
-        callback_outputs = (
-            answer_html,
-            answer_markdown,
-            _source_markdown(sources),
-            _evidence_markdown(assistant, question, int(top_k)),
-            _technical_markdown(result, int(top_k)),
-            render_markdown_for_html(_history_markdown(updated_history)),
-            updated_history,
-            next_logging_state,
-            _status_markdown(result),
-            gr.Button(interactive=True),
-            gr.Button(interactive=False),
-            None,
-            next_current_interaction,
-        )
-        print(f"Gradio answer callback: output_count={len(callback_outputs)}", flush=True)
-        return callback_outputs
+            result = assistant.answer(
+                question,
+                int(top_k),
+                model_override=model.strip() or None,
+                base_url_override=base_url.strip() or None,
+                use_environment_base_url=False,
+            )
+            if request_was_cancelled(request_control):
+                request_id = (request_control or {}).get("request_id", "")
+                print(f"Gradio cancelled request finished late: request_id={request_id[:12]}", flush=True)
+                return cancelled_outputs()
+            answer_value = result.get("answer")
+            answer_is_populated = isinstance(answer_value, str) and bool(answer_value.strip())
+            sources = result["sources"]
+            first_source = sources[0]["source_path"] if sources else "(none)"
+            print(
+                "Gradio answer callback: "
+                f"answer_type={type(answer_value).__name__}, "
+                f"answer_is_none={answer_value is None}, "
+                f"answer_len={len(answer_value) if isinstance(answer_value, str) else 0}, "
+                f"success={result.get('success')}",
+                flush=True,
+            )
+            print(f"Gradio result: first_source={first_source}", flush=True)
+            answer_markdown = (
+                answer_value
+                if result.get("success") and answer_is_populated
+                else f"> **Warning:** {result.get('error') or 'LLM returned no displayable answer.'}"
+            )
+            answer_html = render_markdown_for_html(answer_markdown)
+            next_logging_state = logging_state
+            next_current_interaction: dict[str, str] | None = None
+            if result.get("success") and answer_is_populated:
+                try:
+                    next_logging_state, session_file, interaction = append_successful_interaction(
+                        session_state=logging_state,
+                        tester_id=tester_id,
+                        query=question,
+                        raw_answer=answer_value,
+                        sources=sources,
+                        model=result.get("model"),
+                        base_url=result.get("base_url"),
+                        top_k=int(top_k),
+                        **assistant.metadata_context.logging_fields(),
+                        demonstration=demonstration,
+                        **feedback_options,
+                    )
+                    print(
+                        "User-testing interaction logged: "
+                        f"interaction_id={interaction['interaction_id']}, session_file={session_file}",
+                        flush=True,
+                    )
+                    next_current_interaction = {
+                        "session_file": str(session_file),
+                        "interaction_id": interaction["interaction_id"],
+                    }
+                except Exception as error:
+                    print(f"User-testing logging failed: {type(error).__name__}", flush=True)
+            entry = {
+                "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "query": question,
+                "model": result.get("model"),
+                "answer": answer_value,
+                "sources": sources,
+                "success": result["success"],
+                "error": result.get("error"),
+            }
+            print(f"History before append: count={len(session_history)}", flush=True)
+            updated_history = [*session_history, entry]
+            print(f"History after append: count={len(updated_history)}", flush=True)
+            callback_outputs = (
+                answer_html,
+                answer_markdown,
+                _source_markdown(sources),
+                _evidence_markdown(assistant, question, int(top_k)),
+                _technical_markdown(result, int(top_k)),
+                render_markdown_for_html(_history_markdown(updated_history)),
+                updated_history,
+                next_logging_state,
+                _status_markdown(result),
+                gr.Button(interactive=True),
+                gr.Button(interactive=False),
+                None,
+                next_current_interaction,
+            )
+            print(f"Gradio answer callback: output_count={len(callback_outputs)}", flush=True)
+            return callback_outputs
+        finally:
+            request_id = (request_control or {}).get("request_id")
+            cancelled_requests.pop(request_id, None)
 
     def clear_history():
         print("History cleared: count=0", flush=True)
@@ -477,7 +495,10 @@ def build_app() -> gr.Blocks:
         with gr.Accordion("Suggested correction", open=False, visible=False) as correction_form:
             correction_text = gr.Textbox(label="Suggested correction", lines=4)
             save_correction_button = gr.Button("Save correction")
-        remote_names = available_remotes()
+        try:
+            remote_names = available_remotes(project_root=submission_checkout())
+        except SubmissionError:
+            remote_names = []
         with gr.Accordion("Submission", open=False):
             with gr.Row():
                 submission_remote = gr.Dropdown(

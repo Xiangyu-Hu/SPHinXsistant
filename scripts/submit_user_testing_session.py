@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -101,15 +102,18 @@ def _contains_secret_field(value: Any) -> str | None:
     return None
 
 
-def validate_session(session_argument: str | Path, *, project_root: Path = PROJECT_ROOT) -> SessionInfo:
+def validate_session(session_argument: str | Path, *, project_root: Path = PROJECT_ROOT,
+                     user_testing_root: Path | None = None) -> SessionInfo:
     """Validate an allowed, non-local session and its complete JSONL content."""
     project_root = project_root.resolve()
-    user_testing_root = (project_root / USER_TESTING_RELATIVE).resolve()
+    external = user_testing_root is not None
+    user_testing_root = (Path(user_testing_root) if external else project_root / USER_TESTING_RELATIVE).resolve()
     requested_path = Path(session_argument)
     candidate = (project_root / requested_path if not requested_path.is_absolute() else requested_path).resolve()
     try:
         relative_to_user_testing = candidate.relative_to(user_testing_root)
-        relative_to_project = candidate.relative_to(project_root)
+        relative_to_project = (USER_TESTING_RELATIVE / relative_to_user_testing
+                               if external else candidate.relative_to(project_root))
     except ValueError as error:
         raise SubmissionError("Session file must be inside data/user_testing/.") from error
 
@@ -271,6 +275,55 @@ def submit_session(
     return SubmissionResult(session, branch, remote, commit, "pushed", False)
 
 
+def submission_checkout() -> Path:
+    """Explicit local routing only; no credential lookup or network access."""
+    value = os.environ.get("SPHINX_SUBMISSION_CHECKOUT")
+    if not value:
+        return PROJECT_ROOT
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        raise SubmissionError("Submission checkout must be an absolute path.")
+    return path.resolve()
+
+
+def submit_configured_session(*, session_argument, remote, dry_run=False,
+                              no_push=False, project_root=PROJECT_ROOT,
+                              source_user_testing_root=None):
+    """An explicit Submit action copies one validated ordinary session only.
+
+    Dry run never copies, stages, commits or pushes. Missing routing preserves
+    the existing behavior. Conflicting destination bytes are never overwritten.
+    """
+    target_root = submission_checkout()
+    if target_root == project_root.resolve() and source_user_testing_root is None:
+        return submit_session(session_argument=session_argument, remote=remote,
+            dry_run=dry_run, no_push=no_push, project_root=project_root)
+    if not os.environ.get('SPHINX_SUBMISSION_CHECKOUT'):
+        raise SubmissionError("A separate submission checkout is required for external feedback.")
+    if target_root.is_relative_to(project_root.resolve()) or project_root.resolve().is_relative_to(target_root):
+        raise SubmissionError("Submission checkout must be separate from the application checkout.")
+    session = validate_session(session_argument, project_root=project_root,
+                               user_testing_root=source_user_testing_root)
+    branch = _validate_git_repository(target_root, remote)
+    _validate_index(target_root, session.relative_path.as_posix())
+    if _is_ignored(target_root, session.relative_path.as_posix()):
+        raise SubmissionError("Submission checkout ignores this session.")
+    destination = target_root / session.relative_path
+    if any(p.is_symlink() for p in (destination, *destination.parents)):
+        raise SubmissionError("Submission destination cannot contain symlinks.")
+    raw = session.absolute_path.read_bytes()
+    if destination.exists() and destination.read_bytes() != raw:
+        raise SubmissionError("Submission destination differs; local feedback preserved.")
+    if dry_run:
+        return SubmissionResult(session, branch, remote, None, "dry-run", True)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if not destination.exists():
+        with destination.open("xb") as stream:
+            stream.write(raw)
+    return submit_session(session_argument=destination, remote=remote,
+        dry_run=False, no_push=no_push, project_root=target_root)
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--session", required=True, help="Session JSONL path under data/user_testing/<tester_id>/.")
@@ -297,7 +350,7 @@ def _print_summary(result: SubmissionResult) -> None:
 def main() -> int:
     args = parse_args()
     try:
-        result = submit_session(
+        result = submit_configured_session(
             session_argument=args.session,
             remote=args.remote,
             dry_run=args.dry_run,

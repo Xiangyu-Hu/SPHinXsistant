@@ -89,7 +89,7 @@ class ExpertGroundedAnsweringSkill:
     Neither raw feedback nor repository corpus records become Expert QA entries.
     """
     def __init__(self, records, corpus_path, *, enabled=False, collection_path=None,
-                 metadata_path=None, allow_synthetic=False):
+                 metadata_path=None, allow_synthetic=False, metadata_context=None):
         self.enabled = enabled
         self.records = deepcopy(records) if enabled else []
         self.entries = []
@@ -98,22 +98,11 @@ class ExpertGroundedAnsweringSkill:
         self.metadata_reason = 'missing_metadata'
         if not enabled:
             return
-        try:
-            if metadata_path:
-                metadata = json.loads(Path(metadata_path).read_text(encoding='utf-8'))
-                raw = Path(corpus_path).read_bytes()
-                rows = [json.loads(line) for line in raw.splitlines() if line]
-                if metadata['corpus_sha256'] != hashlib.sha256(raw).hexdigest() or rows != self.records:
-                    raise ValueError('Snapshot mismatch')
-                upstreams = metadata['upstreams']
-                if not isinstance(upstreams, dict) or not upstreams or not all(
-                    k in ('SPHinXsys', 'SPHinXsim') and _sha(v, 40) for k, v in upstreams.items()
-                ):
-                    raise ValueError('Invalid revisions')
-                self.upstreams = upstreams
-                self.metadata_reason = 'bound_snapshot'
-        except (OSError, ValueError, KeyError, TypeError):
-            self.metadata_reason = 'invalid_or_mismatched_metadata'
+        if metadata_context is None:
+            from .corpus_metadata import CorpusMetadata
+            metadata_context = CorpusMetadata(self.records, corpus_path, metadata_path)
+        self.upstreams = metadata_context.upstreams
+        self.metadata_reason = metadata_context.metadata_reason
         try:
             if collection_path:
                 data = json.loads(Path(collection_path).read_text(encoding='utf-8'))
@@ -132,12 +121,13 @@ class ExpertGroundedAnsweringSkill:
             self.load_reason = 'invalid_or_unavailable_collection'
 
     @classmethod
-    def from_environment(cls, records, corpus_path):
+    def from_environment(cls, records, corpus_path, *, metadata_context=None):
         return cls(records, corpus_path,
                    enabled=os.environ.get('SPHINX_EXPERT_ENABLED') == '1',
                    collection_path=os.environ.get('SPHINX_EXPERT_QA_PATH'),
                    metadata_path=os.environ.get('SPHINX_EXPERT_CORPUS_METADATA'),
-                   allow_synthetic=os.environ.get('SPHINX_EXPERT_MODE') == 'synthetic-demo')
+                   allow_synthetic=os.environ.get('SPHINX_EXPERT_MODE') == 'synthetic-demo',
+                   metadata_context=metadata_context)
 
     def evaluate(self, query):
         audit = dict(enabled=self.enabled, invoked=True, matched=False, expert_id=None,

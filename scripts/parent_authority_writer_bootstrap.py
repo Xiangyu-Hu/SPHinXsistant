@@ -11,9 +11,9 @@ import re
 KIND = 'GITHUB_GIT_AUDIT_OWNER_RUN_BOOTSTRAP_V1'
 # A new proposed transaction, never a replay of uncertain run 45394157984.
 REF = 'refs/heads/ci-v2-authority-audit/ae73565483a2f87d3c8f5b16f139a02c'
-REPOSITORY = 'XiangruZhang007/SPHinXsistant-CI-Test'
-REPOSITORY_ID = 1455203884
-OWNER_ID = 239840087
+REPOSITORY = 'Xiangyu-Hu/SPHinXsistant'
+REPOSITORY_ID = 1375879845
+OWNER_ID = 37415154
 EMPTY_TREE = hashlib.sha1(b'tree 0\0').hexdigest()
 PLACEHOLDER = '.ci-v2-audit'
 EMPTY_BLOB = hashlib.sha1(b'blob 0\0').hexdigest()
@@ -65,6 +65,8 @@ def selected(config):
 
 
 def validate(config):
+    from src.production_destination import require_provisioned
+    require_provisioned()
     backend = config['transaction_backend']; c = backend['audit']; r = config['request']
     need(config['schema_version'] == 3 and set(backend) == {'kind', 'audit',
         'history_ruleset_id', 'writer_ruleset_id', 'writer_integration_id'} and selected(config)
@@ -75,7 +77,7 @@ def validate(config):
         and c['ref'] == REF == 'refs/heads/ci-v2-authority-audit/' + r['transaction_id']
         and c['tree_sha'] == TREE and isinstance(c['governance_sha256'], str)
         and re.fullmatch('[0-9a-f]{64}', c['governance_sha256'])
-        and backend['writer_integration_id'] == 5855475
+        and backend['writer_integration_id'] == 6026750
         and all(type(backend[k]) is int and backend[k] > 0 for k in (
             'history_ruleset_id', 'writer_ruleset_id', 'writer_integration_id')),
         'RUN_BOUND_BOOTSTRAP_SCOPE_MISMATCH')

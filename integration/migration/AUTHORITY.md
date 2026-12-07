@@ -1,5 +1,11 @@
 # Destination successor preparation (not executed)
 
+Current final-main dependency map and explicit readiness gates are in
+FINAL_MAIN_AUTHORITY_PREPARATION.md. preparation/final-main-inputs.json preserves
+unknown actual IDs/approvals as null; its consumer inventory records frozen
+source dependencies without executing or changing them. No temporary full
+next-integration authority is prepared.
+
 Frozen CI 90600b5f0e9809397d3a6c0d98eff180c2d16cfd, deployment origin b85afc67,
 Expert origin f7c21cc2 and accepted application 3af7dd13 remain distinct. The
 prepared public source retains frozen runtime/authority implementations exactly;

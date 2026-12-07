@@ -10,9 +10,10 @@ printed, copied to files, committed or archived.
 
 Verified link: https://github.com/apps/sphinxsistant-repository-setup/installations/new
 
-The professor's browser-only instructions are in PROFESSOR.md. No installation
-exists yet. All installation/destination flows below use synthetic local evidence;
-do not execute them before their corresponding authorization.
+The original public metadata evidence describes the initial baseline. Later live
+installation/inspection evidence is private. See PROFESSOR_SESSION.md for the
+consolidated browser checklist and BRANCH_CUTOVER.md for the future gated rename
+procedure. No remote operation is authorized merely by these instructions.
 
 ## Credential and scope boundaries
 
@@ -28,7 +29,7 @@ against privileged debuggers. Avoid process tracing and core dumps.
 Before destination use, an exact `USE SETUP INSTALLATION ...` argument is required.
 App-JWT discovery calls GET /app, GET /repos/Xiangyu-Hu/SPHinXsistant/installation
 and GET /app/installations/{actual_id}. It requires App 5923576, professor account
-37415154, selected-repository mode, exact permissions and explicit non-suspended
+37415154, selected-repository mode, exact reviewed permission profiles and explicit non-suspended
 status. A 404 is unavailable/ambiguous, not an empty installation. Expected IDs,
 owners and permissions are never silently rewritten.
 
@@ -43,13 +44,58 @@ A target-narrowed credential would hide excess installation scope and cannot
 substitute for this check. The audit credential never configures resources.
 
 Only then does POST /app/installations/{id}/access_tokens explicitly request
-repository_ids=[1375879845] and the seven verified permissions. Returned repository
-membership, permissions and expiration must match. Operational tokens renew
+repository_ids=[1375879845] and an operation-specific permission subset. Returned
+repository membership, exact requested permissions and expiration must match. Operational tokens renew
 60 seconds before expiry, rechecking App, installation, suspension and full grant.
 Old tokens are revoked. Close uses DELETE /installation/token and discards local
 credentials even on revocation failure. Such a failure is reported as unverified;
 wait for at-most-hour expiry and inspect before retrying. No blind write retry
 occurs on 401/network failure, and no gh login credential is persisted.
+
+## Registered, installed, requested and required permissions
+
+The old exact profile has Administration/Variables/Secrets/Environments write,
+Actions/Metadata read and Contents read. The only additional reviewed profile
+changes Contents to write. GET /app reports the registered profile; two consistent
+App-JWT installation observations report the actual grant. Both maps must match
+one of these exact profiles, with grant <= registration. Unknown keys, unrelated
+permission upgrades, missing baseline permissions or extra repositories fail.
+A registration change does not approve the installation update.
+
+The pending state (registration Contents write, installation Contents read) is
+supported for inspection and existing foundation operations. The verified
+principal preserves `permissions` as actual grant and adds `registered_permissions`.
+Old exact principal snapshots remain valid offline; live new observations differ
+and old plans must be re-inspected/reviewed rather than patched to match.
+
+| Operation profile | Requested token permissions |
+| --- | --- |
+| inspect (default) | Administration write; Variables/Secrets/Actions/Contents/Metadata read |
+| variables | Variables write, Metadata read |
+| environments | Administration write, Metadata read |
+| rulesets | Administration write, Metadata read |
+| secrets | Secrets write, Metadata read |
+| branch_cutover | Administration write, Contents write, Metadata read |
+
+Inspect performs GET only. Its Administration write permission is required for
+complete ruleset bypass visibility; absence of bypass fields is never normalized
+to empty. Environment creation/branch-policy endpoints document Administration
+write, not a need to request all installed grants. Unused Environments permission
+is omitted from tokens. Variables write uses the API key actions_variables.
+The seven registered/granted keys remain checked exactly even when a token only
+requests two. No token can acquire permission beyond the actual installation.
+
+Operation changes revoke the previous token before obtaining a replacement.
+branch_cutover additionally requires the exact CUTOVER_CONFIRMATION string and
+fresh App/installation/full-scope checks even before cached reuse. A pending or
+revoked grant blocks Contents-write issuance. operation_status records required,
+proposed and current requested token permissions separately and grants no execution
+authority. There is no automatic permission-upgrade request or new branch-write
+mode in provision.py. Current preparation does not call the cutover token profile.
+
+The professor approves the pending change in the existing installation settings,
+not by reinstalling. See [GitHub permission update rules](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration)
+and [token narrowing](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
 
 ## Operator commands after authorization (not executed)
 

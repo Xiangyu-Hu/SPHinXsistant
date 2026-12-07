@@ -280,6 +280,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only-unreviewed", action="store_true", help="Select only records with review_status=unreviewed.")
     parser.add_argument("--timestamp-suffix", help="Optional UTC suffix for controlled runs: YYYYMMDDTHHMMSSZ.")
+    parser.add_argument("--user-testing-root", type=Path, default=USER_TESTING_ROOT,
+                        help="Explicit local persistent feedback root.")
     return parser.parse_args()
 
 
@@ -287,6 +289,7 @@ def main() -> int:
     args = parse_args()
     try:
         jsonl_path, markdown_path, selected_count = aggregate(
+            user_testing_root=args.user_testing_root,
             only_unreviewed=args.only_unreviewed,
             timestamp_suffix=args.timestamp_suffix,
         )

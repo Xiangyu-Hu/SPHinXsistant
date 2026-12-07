@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "repository": "Xiangyu-Hu/SPHinXsistant",
+  "repository_id": 1375879845,
+  "default_branch": "main",
+  "owner_id": 37415154,
+  "writer_app_id": 6026750,
+  "writer_installation_id": 188308400,
+  "writer_app_owner_id": 239840087,
+  "writer_ownership_approved": false,
+  "observed_at": "2026-12-07",
+  "provisioning_verified": false,
+  "environments": {
+    "ci-v2-audit-writer": null,
+    "ci-v2-automatic-writer": null
+  },
+  "rulesets": {
+    "history": null,
+    "writer": null,
+    "source": null
+  },
+  "credential_observation_sha256": null
+}

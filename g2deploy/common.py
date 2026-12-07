@@ -52,11 +52,11 @@ def clean_env():
             'GRADIO_ANALYTICS_ENABLED':'False','HF_HUB_OFFLINE':'1',
             'HF_HUB_DISABLE_TELEMETRY':'1'}
 
-def command(argv, *, env, timeout):
+def command(argv, *, env, timeout, cwd=None):
     # Raw process output may contain application/transport details; never echo it.
     try:
         result=subprocess.run(argv,env=env,capture_output=True,text=True,timeout=timeout,
-                              stdin=subprocess.DEVNULL)
+                              stdin=subprocess.DEVNULL,cwd=cwd)
     except subprocess.TimeoutExpired: raise Blocked('CHILD_TIMEOUT') from None
     if result.returncode!=0:
         try: code=json.loads(result.stdout).get('reason','CHILD_VERIFICATION_FAILED')

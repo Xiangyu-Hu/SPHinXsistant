@@ -3,7 +3,9 @@
 For the later authorized setup session; nothing has been created or installed.
 Use your own device, signed in as **Xiangyu-Hu**. No terminal, PAT or private-key
 transfer to the student is needed. The Writer is separate from temporary Setup
-App 5923576. Technical rationale and API limits are in WRITER_APP.md.
+App 5923576. Technical rationale and API limits are in WRITER_APP.md. PROFESSOR_SESSION.md
+groups the pending Setup update and later Writer actions while keeping key entry
+and genuine approvals behind their prerequisites.
 
 1. **Create the App** at [New GitHub App](https://github.com/settings/apps/new):
 

@@ -4,8 +4,9 @@ Reviewed against current official GitHub documentation on **2026-11-25**.
 Requests pin API version **2026-03-10**. This is a documented compatibility
 assessment, not a destination live test. Actual GET /app observed the seven
 permissions in evidence/setup-app-identity.json, including the API permission key
-**actions_variables** for the UI's Variables permission. No permission was added
-or raised. All actual provisioning operations are listed below; pagination uses
+**actions_variables** for the UI's Variables permission. This describes the original permission baseline. The reviewed Contents-write
+registration transition is now supported separately from actual installation
+approval; SETUP_APP.md defines exact profiles and per-operation token narrowing. All actual provisioning operations are listed below; pagination uses
 the same authentication as the corresponding endpoint.
 
 | Actual endpoint (beneath /repos/{exact_owner}/{exact_repo} unless stated) | Installation token supported | Required repository permission / behavior |
@@ -43,7 +44,8 @@ field. Up to two professor UI saves may be required; absent/true remains PARTIAL
 never false. Some API permission summaries categorize environment operations
 under Environments, while individual create/branch-policy endpoints require
 Administration. Both configured grants are retained without broadening; actual
-destination behavior remains NOT EXECUTED until authorized. Public plan/product
+new narrowed write profiles remain untested against real write endpoints in this
+preparation. Earlier accepted Foundation writes are preserved in private evidence. Public plan/product
 availability and actual response fields must also pass live inspection.
 
 Official primary references, reviewed per operation:
@@ -53,3 +55,16 @@ Official primary references, reviewed per operation:
 - [Environments](https://docs.github.com/en/rest/deployments/environments), [branch policies](https://docs.github.com/en/rest/deployments/branch-policies), [rulesets and bypass visibility](https://docs.github.com/en/rest/repos/rules), [Actions permissions](https://docs.github.com/en/rest/actions/permissions).
 - [App JWT endpoints and uninstall](https://docs.github.com/en/rest/apps/apps), [installation endpoints and revocation](https://docs.github.com/en/rest/apps/installations), [App permission/token-type index](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps).
 - [JWT expiry](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app), [scoped installation credentials and one-hour expiry](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
+
+## Branch cutover permission gate (preparation only)
+
+POST /branches/{branch}/rename supports installation tokens and requires Contents
+write; renaming a default branch additionally requires Administration write.
+PATCH repository default_branch supports installation tokens with Administration
+write. Pending installation Contents read is insufficient even when registration
+already says write. BRANCH_CUTOVER.md preserves exact state/verification/recovery
+steps. provision.py still denies these repository mutations; no write probe or
+cutover is performed during permission compatibility preparation.
+
+- https://docs.github.com/en/rest/branches/branches#rename-a-branch
+- https://docs.github.com/en/rest/repos/repos#update-a-repository

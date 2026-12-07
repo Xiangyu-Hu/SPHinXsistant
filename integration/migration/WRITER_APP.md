@@ -1,8 +1,10 @@
 # Professor-owned CI Writer: recommended browser procedure
 
 Preparation only, reviewed against official GitHub documentation on 2026-11-25.
-No App, key, installation, credential, repository access or migration was performed.
-The existing Setup App implementation and frozen CI V2 remain unchanged.
+This permanent Writer procedure has not been executed: no Writer App, key or
+installation was created. Live Setup observations are separate private evidence.
+The frozen CI V2 remains unchanged. Setup permission-transition compatibility is
+documented separately in SETUP_APP.md; it never substitutes for Writer authority.
 
 ## Recommendation and comparison
 
@@ -158,3 +160,13 @@ remain conditional. ID discovery, Secret presence and successful App registratio
 do not waive these decisions. All four automation switches remain false.
 Temporary Setup uninstall still needs its separate exact confirmation and must
 preserve this permanent Writer. No actual Writer/destination/hosted PASS is claimed.
+
+The consolidated session order is PROFESSOR_SESSION.md. Final destination source,
+resource/identity inputs and pre-secret verification dependencies are prepared in
+FINAL_MAIN_AUTHORITY_PREPARATION.md and preparation/final-main-inputs.json, which
+are intentionally not loadable authority or provisioning plans.
+
+Private availability must also be confirmed by the professor's actual App
+settings (Only on this account). Do not infer it from repository selection,
+a slug, or an ambiguous unauthenticated 404. Preserve that Owner confirmation
+alongside live JWT ownership/permission checks in the final reviewed packet.

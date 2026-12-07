@@ -28,8 +28,8 @@ FORMATS = {'p2-snapshot-v1': (1, 'EXPLICIT_P2_BOOTSTRAP'),
 DOWNLOAD_IMPLEMENTATION = 'atomic-no-clobber-v2'
 NOTICES_REFERENCE_VERSION = 3
 MAX_NOTICES_BYTES = 16 * 1024**2
-PUBLIC_RESEARCH_REPOSITORY = 'XiangruZhang007/SPHinXsistant-CI-Test'
-PUBLIC_RESEARCH_REPOSITORY_ID = 1455203884
+PUBLIC_RESEARCH_REPOSITORY = 'Xiangyu-Hu/SPHinXsistant'
+PUBLIC_RESEARCH_REPOSITORY_ID = 1375879845
 
 
 def repository_identity(repository, expected_name, expected_id, *, required_visibility=None):

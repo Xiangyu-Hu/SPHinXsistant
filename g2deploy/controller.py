@@ -10,11 +10,12 @@ import subprocess
 import time
 import urllib.request
 from .application import corpus_env
-from . import expert
+from . import expert, provenance
 from .common import Blocked,require,digest,read,atomic,clean_env,command,lock
 
 APP_FILES=('apps/gradio_app_v1.py','src/grounded_answer_v1.py','src/retrieval_v1.py',
-           'src/expert_grounded_skill.py','src/user_testing_origin.py','src/user_testing_logging_v1.py')
+           'src/expert_grounded_skill.py','src/user_testing_origin.py','src/user_testing_logging_v1.py',
+           'src/corpus_metadata.py','scripts/submit_user_testing_session.py')
 PACKAGE=Path(__file__).resolve().parent.parent
 CREDENTIAL_NAMES=('LLM_API_KEY','OPENAI_API_KEY')
 
@@ -22,6 +23,7 @@ def startup_env(spec):
     env=loading_env(spec)
     env.update(spec['startup_environment'])
     env.update(expert.environment(spec))
+    env.update(provenance.environment(spec))
     for name in spec['credential_environment_names']:
         require(name in CREDENTIAL_NAMES and bool(os.environ.get(name)),'STARTUP_CREDENTIAL_UNAVAILABLE')
         env[name]=os.environ[name]
@@ -32,7 +34,7 @@ def runtime_env():
     return env
 
 def loading_env(spec):
-    env=runtime_env()
+    env=runtime_env();env['PYTHONPATH']=spec.get('app_checkout',str(PACKAGE))
     if spec.get('runtime_directory'):
         root=Path(spec['runtime_directory']).resolve()
         for name,relative in (('TMPDIR','tmp'),('GRADIO_TEMP_DIR','gradio'),
@@ -46,13 +48,14 @@ def spec_for(config,corpus,sha,count,queries,identity,selection=None):
     require(config.get('bind','127.0.0.1') in ('127.0.0.1','0.0.0.0'),'UNSUPPORTED_BIND_ADDRESS')
     require(all(type(config[k]) is int and 1024<=config[k]<=65535 for k in ('port','health_port'))
             and config['port']!=config['health_port'],'INVALID_PORTS')
-    return {'app_checkout':str(project),'app_python':config['app_python'],
+    return {'worker_protocol':1,'app_checkout':str(project),'app_python':config['app_python'],
             'app_pins':{name:digest(project/name) for name in APP_FILES},
             'runtime_directory':str(Path(config['state_root']).resolve()/'application-runtime'),
-            'startup_environment':{name:os.environ[name] for name in ('LLM_BASE_URL','LLM_MODEL') if name in os.environ},
+            'startup_environment':{name:os.environ[name] for name in ('LLM_BASE_URL','LLM_MODEL','SPHINX_SUBMISSION_CHECKOUT','SPHINX_FEEDBACK_ROOT') if name in os.environ},
             'credential_environment_names':[name for name in CREDENTIAL_NAMES if name in os.environ],
             'corpus_path':str(Path(corpus).resolve()),'corpus_sha256':sha,'record_count':count,
             'expert':expert.prepare(config,sha,selection),
+            'corpus_metadata':provenance.prepare(config,sha,selection),
             'queries':queries,'identity':identity,'bind':config.get('bind','127.0.0.1'),
             'port':config['port'],'health_port':config['health_port']}
 
@@ -62,12 +65,33 @@ def verify(spec,root):
     p=Path(root)/('loading-'+secrets.token_hex(8)+'.json');atomic(p,spec)
     try:
         result=command([spec['app_python'],'-s','-B','-m','g2deploy.worker','verify',str(p)],
-                       env=loading_env(spec),timeout=180)
+                       env=loading_env(spec),timeout=180,cwd=spec['app_checkout'])
         require(result['status']=='LOADING_VERIFIED' and result['corpus_sha256']==spec['corpus_sha256']
                 and result['records']==spec['record_count'] and result['complete_records_equal'] is True,
                 'INVALID_LOADING_PROOF')
         return result
     finally:p.unlink(missing_ok=True)
+
+def same_application(left, right):
+    # Legacy six-file specs remain comparable; maintenance upgrades the old
+    # identity from an independently approved full binding before activation.
+    def key(spec, peer):
+        source=spec.get('application_source')
+        if source is None and peer.get('application_source'):
+            expected=peer['application_source']
+            try:
+                from .maintenance import verify_source
+                verify_source(expected,spec['app_checkout'])
+                require(all(expected['files'].get(n,{}).get('sha256')==pin
+                            for n,pin in spec['app_pins'].items()),'APPLICATION_SOURCE_CHANGED')
+                source=expected
+            except (Blocked,OSError,KeyError,TypeError):
+                pass
+        return ((source['identity'] if source else spec['app_pins']),
+                spec['app_python'],spec['bind'],spec['port'],spec['health_port'],
+                spec['startup_environment'],spec['credential_environment_names'])
+    return key(left,right)==key(right,left)
+
 
 def process_birth(pid):
     try:
@@ -92,6 +116,8 @@ class RestartController:
     def health(self,handle):
         require(self.owned(handle),'OWNED_PROCESS_NOT_RUNNING')
         spec=read(handle['spec_file'])
+        from .worker import verify_pins
+        verify_pins(spec)
         opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
         req=urllib.request.Request('http://127.0.0.1:'+str(spec['health_port'])+'/identity',
                                    headers={'X-G2-Nonce':spec['nonce']})
@@ -99,7 +125,9 @@ class RestartController:
         require(proof['pid']==handle['pid'] and proof['nonce']==spec['nonce']
                 and proof['identity']==spec['identity'] and proof['corpus_sha256']==spec['corpus_sha256']
                 and proof['corpus_path']==spec['corpus_path'] and proof['complete_records_equal'] is True
-                and proof.get('expert',{}).get('configuration_fingerprint')==spec.get('expert',{}).get('fingerprint'),
+                and proof.get('expert',{}).get('configuration_fingerprint')==spec.get('expert',{}).get('fingerprint')
+                and (spec.get('worker_protocol',0)==0 or
+                     proof.get('application_identity')==spec.get('application_source',{}).get('identity')),
                 'RUNNING_IDENTITY_MISMATCH')
         with opener.open('http://127.0.0.1:'+str(spec['port'])+'/config',timeout=5) as response:
             config=json.loads(response.read(4*1024*1024))
@@ -120,7 +148,7 @@ class RestartController:
         # Secret values are inherited only by the app process, never serialized.
         child=subprocess.Popen([spec['app_python'],'-s','-B','-m','g2deploy.worker','serve',str(path)],
                                env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL,start_new_session=True)
+                               stderr=subprocess.DEVNULL,start_new_session=True,cwd=spec['app_checkout'])
         self.children[child.pid]=child
         birth=process_birth(child.pid)
         handle={'pid':child.pid,'birth':birth,'spec_file':str(path)}
@@ -164,28 +192,64 @@ class RestartController:
         verify(spec,self.root);handle=self.start(spec)
         atomic(self.state,{'phase':'VERIFIED','active':handle,'previous':None})
         return {'status':'INITIAL_APPLICATION_STARTED','identity':spec['identity']}
-    def activate(self,spec):
+    def recover(self):
+        """Restore only the saved verified specification, never discover a corpus.
+
+        The CLI holds the same transaction lock used by activation/rollback.
+        Interrupted transactions remain explicit reconciliation cases.
+        """
+        state=self.load();handle=state['active']
+        path=Path(handle['spec_file'])
+        require(path.is_file() and not path.is_symlink()
+                and path.resolve().is_relative_to(self.root),'UNSAFE_SAVED_SPEC')
+        spec=read(path)
+        if self.owned(handle):
+            self.health(handle)
+            return {'status':'RUNNING_VERIFIED','recovered':False}
+        birth=process_birth(handle['pid'])
+        require(birth is None or birth!=handle['birth'],'REFUSE_UNOWNED_RECOVERY')
+        # A recycled PID is never signalled. start() also rejects occupied ports.
+        verify(spec,self.root);startup_env(spec)
+        restored=None
+        try:
+            restored=self.start(spec);self.health(restored)
+            atomic(self.state,{**state,'active':restored})
+        except BaseException:
+            if restored is not None and self.owned(restored):self.stop(restored)
+            raise
+        return {'status':'SAVED_APPLICATION_RECOVERED','recovered':True,'identity':spec['identity']}
+    def activate(self,spec, *, source_previous=None, before_stop=None):
         require(hasattr(os,'pidfd_open') and hasattr(signal,'pidfd_send_signal'),'LINUX_PIDFD_REQUIRED')
         state=self.load();old=state['active'];old_spec=read(old['spec_file'])
         self.health(old)
-        if old_spec['corpus_sha256']==spec['corpus_sha256'] and expert.same_configuration(old_spec,spec):
+        if source_previous is not None:
+            old_spec={**old_spec,'application_source':source_previous}
+        from .worker import verify_pins
+        verify_pins(spec)  # NO_CHANGE cannot bypass new candidate byte verification.
+        if old_spec['corpus_sha256']==spec['corpus_sha256'] and expert.same_configuration(old_spec,spec) and same_application(old_spec,spec):
             return {'status':'NO_CHANGE','identity':old_spec['identity'],'restart':False}
         # Both new and rollback startup configurations must work before stopping the service.
         startup_env(spec);startup_env(old_spec)
         verify(spec,self.root);verify(old_spec,self.root)
+        if before_stop is not None:before_stop()
         atomic(self.state,{**state,'phase':'RESTARTING','requested':spec})
-        self.stop(old)
         new=None
         try:
+            self.stop(old)
             new=self.start(spec);self.health(new)
             atomic(self.state,{'phase':'VERIFIED','active':new,'previous':old_spec})
             return {'status':'ACTIVATED_VERIFIED','identity':spec['identity'],'restart':True}
         except Exception as activation_error:
-            if new is not None:self.stop(new)
             try:
-                restored=self.start(old_spec);self.health(restored)
+                if new is not None:self.stop(new)
+                if self.owned(old):
+                    self.health(old);restored=old
+                else:
+                    require(process_birth(old['pid']) is None,'REFUSE_UNOWNED_RECOVERY')
+                    restored=self.start(old_spec);self.health(restored)
                 atomic(self.state,{'phase':'VERIFIED','active':restored,'previous':state.get('previous')})
-                return {'status':'ACTIVATION_FAILED_ROLLBACK_VERIFIED','identity':old_spec['identity']}
+                return {'status':'ACTIVATION_FAILED_ROLLBACK_VERIFIED','identity':old_spec['identity'],
+                        'activation_error':str(activation_error) if isinstance(activation_error,Blocked) else type(activation_error).__name__}
             except Exception as rollback_error:
                 code=lambda error: str(error) if isinstance(error,Blocked) else type(error).__name__
                 atomic(self.state,{**state,'phase':'STATE_UNCERTAIN','requested':spec,

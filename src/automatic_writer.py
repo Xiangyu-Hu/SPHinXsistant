@@ -14,6 +14,8 @@ from .automatic_lifecycle_policy import need,observation_policy
 
 
 def observe(project,config,policy,client,*,token=False):
+    from src.production_destination import require_provisioned
+    require_provisioned()
     from scripts import parent_authority_writer_gate as gate
     need(os.environ.get('GITHUB_JOB')=='automatic-parent-writer' and
          os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
@@ -74,7 +76,7 @@ def observe_rules(client,policy,*,project=None):
     base='/repos/'+policy['repository']
     if policy['schema_version']>=2:
         from scripts import runtime_ruleset_observation as observation
-        evidence=observation.load(project,observation_policy(policy),default_branch='ci-upstream-refresh',
+        evidence=observation.load(project,observation_policy(policy),default_branch='main',
             governance_sha256=policy['governance_sha256'],operation='AUTOMATIC_LIFECYCLE')
         return observation.observe(evidence,lambda number:client._api('GET',base+'/rulesets/'+str(number)),
             update_read=lambda node,number:observation.live_update(client.token,node,number))

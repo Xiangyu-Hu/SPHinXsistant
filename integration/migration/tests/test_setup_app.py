@@ -122,7 +122,7 @@ class SetupTests(unittest.TestCase):
         first=self.session.credential();second=self.session.credential()
         self.assertEqual(first,second)
         body=[c[2] for c in self.http.calls if c[0]=='POST'][-1]
-        self.assertEqual(body,{'repository_ids':[a.REPOSITORY_ID],'permissions':a.PERMISSIONS})
+        self.assertEqual(body,{'repository_ids':[a.REPOSITORY_ID],'permissions':a.required_permissions('inspect')})
 
     def test_automatic_renewal_revokes_and_rechecks_installation(self):
         first=self.session.credential();self.http.now+=3550

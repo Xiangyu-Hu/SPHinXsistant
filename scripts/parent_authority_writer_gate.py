@@ -13,12 +13,13 @@ import re
 import subprocess
 import sys
 
-REPOSITORY = 'XiangruZhang007/SPHinXsistant-CI-Test'
-REPOSITORY_ID = 1455203884
-OWNER_ID = 239840087
-APP_ID = 5855475
-INSTALLATION_ID = 184185108
-ENVIRONMENT_ID = 28077782729
+REPOSITORY = 'Xiangyu-Hu/SPHinXsistant'
+REPOSITORY_ID = 1375879845
+OWNER_ID = 37415154
+APP_ID = 6026750
+INSTALLATION_ID = 188308400
+from src.production_destination import resources, require_provisioned
+ENVIRONMENT_ID = resources()['environments']['ci-v2-audit-writer']
 WORKFLOW = '.github/workflows/ci_v2_parent_authority_transition.yml'
 ENVIRONMENT = 'ci-v2-audit-writer'
 PROJECT = Path(__file__).resolve().parents[1]
@@ -85,13 +86,14 @@ def checkout(project, revision, files):
 
 
 def verify(env, project, api):
+    require_provisioned()
     need(env.get('GITHUB_ACTIONS') == 'true' and env.get('RUNNER_ENVIRONMENT') == 'github-hosted'
          and env.get('RUNNER_ARCH') == 'ARM64' and env.get('GITHUB_JOB') == 'trusted-audit-writer'
          and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
          and env.get('GITHUB_REPOSITORY') == REPOSITORY and env.get('GITHUB_REPOSITORY_ID') == str(REPOSITORY_ID)
          and env.get('GITHUB_ACTOR_ID') == str(OWNER_ID) and env.get('GITHUB_RUN_ATTEMPT') == '1'
-         and env.get('GITHUB_REF') == 'refs/heads/ci-upstream-refresh'
-         and env.get('GITHUB_WORKFLOW_REF') == REPOSITORY + '/' + WORKFLOW + '@refs/heads/ci-upstream-refresh',
+         and env.get('GITHUB_REF') == 'refs/heads/main'
+         and env.get('GITHUB_WORKFLOW_REF') == REPOSITORY + '/' + WORKFLOW + '@refs/heads/main',
          'WRITER_RUNTIME_IDENTITY_MISMATCH')
     need(env.get('PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED') == 'true', 'WRITER_PREPARATION_DISABLED')
     raw = env.get('PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_JSON', '')
@@ -100,7 +102,7 @@ def verify(env, project, api):
     config = strict(raw); r = config['request']; sha = r['implementation_revision']
     need(env.get('GITHUB_SHA') == env.get('GITHUB_WORKFLOW_SHA') == sha
          and r['repository'] == REPOSITORY and r['repository_id'] == REPOSITORY_ID
-         and r['workflow_path'] == WORKFLOW and r['default_branch'] == 'ci-upstream-refresh',
+         and r['workflow_path'] == WORKFLOW and r['default_branch'] == 'main',
          'WRITER_DEPLOYMENT_IDENTITY_MISMATCH')
     receipt = strict(env.get('OWNER_PREPARATION_RECEIPT', ''))
     files = strict(env.get('OWNER_IMPLEMENTATION_FILES', ''))
@@ -121,13 +123,13 @@ def verify(env, project, api):
     repo = api(base)
     need(repo.get('full_name') == REPOSITORY and repo.get('id') == REPOSITORY_ID
          and repo.get('owner', {}).get('id') == OWNER_ID and repo['owner'].get('type') == 'User'
-         and repo.get('default_branch') == 'ci-upstream-refresh' and repo.get('private') is False,
+         and repo.get('default_branch') == 'main' and repo.get('private') is False,
          'WRITER_REPOSITORY_OWNER_MISMATCH')
     run_id = int(env.get('GITHUB_RUN_ID', '0')); need(run_id > 0, 'WRITER_RUN_ID_REQUIRED')
     run = api(base + '/actions/runs/' + str(run_id) + '/attempts/1')
     need(run.get('id') == run_id and run.get('run_attempt') == 1 and run.get('event') == 'workflow_dispatch'
          and run.get('status') == 'in_progress' and run.get('head_sha') == sha
-         and run.get('head_branch') == 'ci-upstream-refresh'
+         and run.get('head_branch') == 'main'
          and run.get('repository', {}).get('id') == REPOSITORY_ID
          and run['repository'].get('full_name') == REPOSITORY
          and run.get('actor', {}).get('id') == run.get('triggering_actor', {}).get('id') == OWNER_ID
@@ -136,8 +138,8 @@ def verify(env, project, api):
     workflow = api(base + '/actions/workflows/' + str(config['workflow_id']))
     need(workflow.get('id') == run.get('workflow_id') == config['workflow_id']
          and workflow.get('path') == WORKFLOW and workflow.get('state') == 'active', 'WRITER_WORKFLOW_MISMATCH')
-    ref = api(base + '/git/ref/heads/ci-upstream-refresh')
-    need(ref.get('ref') == 'refs/heads/ci-upstream-refresh' and ref.get('object', {}).get('sha') == sha,
+    ref = api(base + '/git/ref/heads/main')
+    need(ref.get('ref') == 'refs/heads/main' and ref.get('object', {}).get('sha') == sha,
          'WRITER_STALE_DEFAULT_HEAD')
     expected = {'operation': OPERATION, 'decision': 'APPROVE_RESTRICTED_BUILD_AUTHORITY_TRANSITION',
         'request_sha256': digest(r), 'proposal_sha256': config['proposal_sha256'],
@@ -184,9 +186,9 @@ def verify(env, project, api):
          'WRITER_ENVIRONMENT_PROTECTION_MISMATCH')
     policies = api(base + '/environments/' + ENVIRONMENT + '/deployment-branch-policies?per_page=100')
     need(policies.get('total_count') == 1 and len(policies.get('branch_policies', [])) == 1
-         and policies['branch_policies'][0].get('name') == 'ci-upstream-refresh'
+         and policies['branch_policies'][0].get('name') == 'main'
          and policies['branch_policies'][0].get('type') == 'branch', 'WRITER_ENVIRONMENT_BRANCH_MISMATCH')
-    rules = api(base + '/rules/branches/ci-upstream-refresh')
+    rules = api(base + '/rules/branches/main')
     need(isinstance(rules, list), 'WRITER_BRANCH_RULES_UNVERIFIED')
     types = {x.get('type') for x in rules}
     prs = [x.get('parameters', {}) for x in rules if x.get('type') == 'pull_request']
@@ -208,7 +210,7 @@ def verify(env, project, api):
             if (origin.get('id') == number and origin.get('target') == 'branch'
                     and origin.get('enforcement') == 'active' and origin.get('bypass_actors') == []
                     and origin.get('conditions') == {'ref_name': {
-                        'include': ['refs/heads/ci-upstream-refresh'], 'exclude': []}}
+                        'include': ['refs/heads/main'], 'exclude': []}}
                     and rule['type'] in {x.get('type') for x in origin.get('rules', [])}):
                 if kind != 'pull_request' or any(x.get('type') == kind
                     and x.get('parameters', {}).get('required_approving_review_count', 0) >= 1

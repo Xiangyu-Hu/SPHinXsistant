@@ -1,27 +1,16 @@
 # SPHinXsistant
 
-Repository-grounded answering for SPHinXsys and SPHinXsim, with the existing
-Gradio application, optional conservative Expert reference skill and CI V2.
+Repository-grounded RAG/BM25 answering for SPHinXsys and SPHinXsim with Gradio,
+optional Expert references, and the repaired Strict CI V2 implementation.
+Expert references are disabled by default. Local feedback/export remains usable
+without remote submission; explicit authorized submission uses a separate checkout.
 
-Accepted application origin: 3af7dd13b7e2d5d9ad3ae5eb1748e4ff2f4bc140.
-Real NVIDIA functional verification passed; retrieved-path citations are partial
-(4/6). No scientific answer-quality or genuine Expert QA acceptance is claimed.
+Read DELIVERY.md and integration/production/HANDOFF.md for migration, immutable
+Root inputs, approval boundaries, server recovery and the controlled Lite fallback.
+Configuration is deliberately inert. Production resources, source/policy bindings
+and actual Hosted/server acceptance remain required before activation.
 
-This is a source-only delivery candidate, not enabled destination CI authority.
-Personal-repository bindings in frozen CI remain fail-closed until a separately
-reviewed destination successor is prepared. Automatic switches stay disabled.
-Do not use historical approvals/asset locators as new destination authorization.
-
-Use the independently verified CI/runtime/Corpus companions described in
-DELIVERY.md and integration/migration/. Runtime Python/architecture and exact
-source checks remain mandatory. Keep all user/demo sessions and credentials out
-of Git. The optional synthetic QA helper never supplies genuine reviewed knowledge.
-
-Project publication was authorized by the user within their authority. No project
-license is invented by this candidate; preserve existing destination license and
-obtain an owner-selected grant if a new project license is desired. Third-party
-licenses and mandatory Corpus notices remain applicable (THIRD_PARTY_NOTICES/).
-
-Historical workflows are inert references under integration/ci-reference/, not
-executable Actions workflows. Read integration/migration/ISOLATED_BRANCH_MIGRATION.md
-and KNOWN_AUDIT_FINDINGS.md before planning CI activation or production deployment.
+Prior real-provider functional verification passed; citation checking remains
+partial (4/6). Local deterministic tests make no new scientific answer-quality or
+genuine reviewed Expert QA claim. Preserve destination licensing and the included
+THIRD_PARTY_NOTICES; no new project license grant is invented here.
