@@ -141,8 +141,11 @@ Root is reusable without a full corpus rebuild once its transport is authorized.
    `/repos/Xiangyu-Hu/SPHinXsistant/git/trees` (registry.json and lineage.json),
    POST `/git/commits` (that tree, parents=[]), then POST `/git/refs` for the fresh
    reviewed derived ref. Read back tree/blobs/commit/ref and verify generation 0.
-   Create the separate R4 Audit Genesis using existing bootstrap tree/PERSON and
-   transport mechanisms; do not copy the old completed transaction or audit head.
+   A separate initial R4/manual Audit Genesis is not required for the selected
+   native route. automatic_writer.protocol initializes its own transaction Audit
+   when an actual admitted Candidate requires one. Use the existing manual
+   bootstrap only for a separately authorized real manual transaction; never
+   copy an old completed transaction or audit head.
    Actual new SHAs and API bodies remain unresolved until their reviewed inputs
    exist; no executable activation packet is invented from nulls.
 8. Re-serialize the approved lifecycle policy with actual Genesis, exact raw and

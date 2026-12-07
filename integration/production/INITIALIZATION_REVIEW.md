@@ -1,5 +1,11 @@
 # Initial production authority review boundary
 
+Use the consolidated [supervisor package](initialization/SUPERVISOR_REVIEW.md)
+and [operator continuation](initialization/OPERATOR_CONTINUATION.md). They collect
+both existing Owner observation formats in one session and combine final source,
+Policy, planned data Genesis and conditional activation into one protected review.
+Current placeholders remain non-loadable; no actual Owner approval is asserted.
+
 Completed: approved source import/cutover; two environments and three rulesets;
 immutable-release enablement; existing Writer repository Secret name; App scope
 preflight; public immutable original Root Release 472176930 and complete download
