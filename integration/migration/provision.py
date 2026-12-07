@@ -255,8 +255,11 @@ def inspect(api):
     def immutable():
         try:
             value=api.request('GET',base+'/immutable-releases')
-            need(value.get('enabled') is True,'IMMUTABILITY_RESPONSE_INVALID')
-            return True
+            # The live API also returns 200 with an explicit false boolean.
+            # Keep disabled as false; only a verified true satisfies publication.
+            need(isinstance(value,dict) and type(value.get('enabled')) is bool,
+                 'IMMUTABILITY_RESPONSE_INVALID')
+            return value['enabled']
         except ApiError as error:
             # This exact documented endpoint uses 404 for disabled. Repository
             # identity and administrative inspection were established above.

@@ -2,6 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 import tempfile,unittest
+from unittest.mock import patch
 from test_provision import p,Fake,intent
 
 def delegated():
@@ -61,3 +62,28 @@ class ProductionPreparationTests(unittest.TestCase):
         observed=p.inspect(self.api)
         self.assertNotIn('immutable_releases',observed['resources'])
         with self.assertRaises(p.Refused):p.make_plan(observed,self.value)
+
+    def test_live_200_disabled_response_is_planned_but_never_verified_enabled(self):
+        original=self.api.request
+        def request(method,path,body=None):
+            if method=='GET' and path.endswith('/immutable-releases'):
+                return {'enabled':False,'enforced_by_owner':False}
+            return original(method,path,body)
+        with patch.object(self.api,'request',side_effect=request):
+            observed=p.inspect(self.api)
+            self.assertIs(observed['resources']['immutable_releases'],False)
+            self.value['enable_immutable_releases']=True
+            plan=p.make_plan(observed,self.value)
+            self.assertIn('immutable_releases',[o['kind'] for o in plan['operations']])
+            self.assertEqual(p.verify(self.api,plan)['status'],'PARTIAL')
+
+    def test_malformed_200_response_remains_incomplete_not_disabled(self):
+        original=self.api.request
+        for value in ({},{'enabled':0},{'enabled':'false'},{'enabled':None},None):
+            def request(method,path,body=None):
+                if method=='GET' and path.endswith('/immutable-releases'):return value
+                return original(method,path,body)
+            with patch.object(self.api,'request',side_effect=request):
+                observed=p.inspect(self.api)
+                self.assertNotIn('immutable_releases',observed['resources'])
+                with self.assertRaises(p.Refused):p.make_plan(observed,self.value)

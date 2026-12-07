@@ -6,7 +6,7 @@ blockers in the retained Final Integration B reports; it does not grant a policy
 approval, protected merge or hosted acceptance that has not happened.
 
 Application checkpoint: `bb52348ecc9c07396798ec776da0bd615b9f4618`.
-Strict successor: `d1348a34d7438a41dd8f0cf52807a621e17f1bd2` over `c0ae8a8d7c4a4281cf0359b72ba044ce38cff8ac`.
+Strict successor: `8a67484b68813f786f284af7ecae0feb0ce35b1e` over `c0ae8a8d7c4a4281cf0359b72ba044ce38cff8ac`.
 Combined source parent: `389b3e7bbdf113391ce0605e4b7c667787f435f7`.
 Frozen B and independent original workspaces are preserved.
 
@@ -22,8 +22,9 @@ ownership approval while provisioning remains false and resource IDs unresolved.
 Focused successor validation: 173 tests pass, including Practical C, authoritative
 Run time versus Attempt time, equivalent aware representations and a rejected
 one-microsecond mismatch, failure receipts, destination guards, Expert and recovery
-contracts. Provisioning validation: 100 tests pass, including exact approved Writer
-delegation and immutable-release positive/negative controls. Synthetic transport
+contracts. Provisioning validation: 102 tests pass, including exact approved Writer
+delegation and immutable-release positive/negative controls, including the live
+HTTP 200 enabled=false response and rejected malformed boolean values. Synthetic transport
 fixtures establish local behavior only. Original 339-test repaired Strict evidence
 and Final Integration B application/acceptance evidence remain retained.
 All five scientific component fingerprints match B. No numerical threshold changed.
