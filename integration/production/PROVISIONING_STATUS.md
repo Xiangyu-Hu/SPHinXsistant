@@ -25,16 +25,18 @@ Readback detected two platform representation/default differences:
    opened without a human collaborator, not routine corpus updates. No ruleset
    rewrite is proposed. https://docs.github.com/en/rest/repos/rules
 
-The revised four-operation plan needs its own exact approval before Apply.
-Its remaining targets are Environment completion/verification, immutable Releases
-and the existing Writer key as repository Secret CI_V2_AUDIT_APP_PRIVATE_KEY.
+The revised four-operation plan was explicitly approved and its supported
+operations completed. Immutable Releases are enabled and repository Secret
+CI_V2_AUDIT_APP_PRIVATE_KEY exists; name existence is not Hosted credential
+validation. No environment or ruleset was recreated or overwritten.
 Actual administrator bypass was true on both environments; one-time supervisor
 UI saves must be read back as false. Automatic Environment reviewers stay empty;
 manual Audit review is not a routine publication/advancement dependency.
 
 All four switches remain false; no Actions dispatch/rerun or server change.
-Root assets are prepared unchanged, but publication, actual Root asset IDs,
-protected Owner/policy observations and fresh production Genesis remain pending.
+Original Root Release 472176930 is published and immutable; all three asset
+IDs/digests and full download checks are recorded in ROOT_TRANSPORT.md. Protected
+Owner/policy observations and fresh production Genesis remain pending.
 This draft binds observed facts and compatibility fixes; it is not acceptance.
 
 Setup tests: 108 pass, including true/missing/malformed GraphQL controls and
