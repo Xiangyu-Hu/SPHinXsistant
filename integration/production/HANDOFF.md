@@ -1,5 +1,12 @@
 # Final Integration B migration handoff
 
+Historical pre-migration plan retained below. Completed operations and superseded
+observations are not instructions to repeat work. Current authoritative status and
+remaining steps: INITIALIZATION_REVIEW.md and initialization/SUPERVISOR_REVIEW.md.
+The active proposal removes local Owner CLI/annual expiry requirements, uses
+actual Setup configuration snapshots plus protected Owner review/web verification,
+and preserves all completed provisioning/cutover/Root publication.
+
 Status: local implementation accepted subject to the final validation records;
 production migration is NOT authorized by this file. Strict first, Lite fallback.
 The containing application commit and the separate Strict commit are recorded in
@@ -114,9 +121,9 @@ Root is reusable without a full corpus rebuild once its transport is authorized.
 4. Supervisor accepts Writer ownership, approved asset exposure and policy scope.
    Reuse existing provisioning Inspect/Plan/Apply/Verify with a fresh exact plan;
    provision the specified environments, audit/source rules and actual IDs.
-   Preserve no-admin-bypass; perform UI saves only where required by the existing
-   API limitation. Enter CI_V2_AUDIT_APP_PRIVATE_KEY only in approved Writer
-   environments. Never use Setup as the permanent Writer or expose its key.
+   Retain administrator bypass true on both Environments for exceptional recovery;
+   no UI save is required. Preserve reviewer/branch policies and the existing
+   approved repository Secret CI_V2_AUDIT_APP_PRIVATE_KEY. Never use Setup as the permanent Writer or expose its key.
 5. Observe actual workflow IDs, protected merge/revision, asset identities and
    scoped Writer capability. Complete production_resources.json from observations.
    Review/commit the destination Root reference/registry and Owner observations.
@@ -141,8 +148,11 @@ Root is reusable without a full corpus rebuild once its transport is authorized.
    `/repos/Xiangyu-Hu/SPHinXsistant/git/trees` (registry.json and lineage.json),
    POST `/git/commits` (that tree, parents=[]), then POST `/git/refs` for the fresh
    reviewed derived ref. Read back tree/blobs/commit/ref and verify generation 0.
-   Create the separate R4 Audit Genesis using existing bootstrap tree/PERSON and
-   transport mechanisms; do not copy the old completed transaction or audit head.
+   A separate initial R4/manual Audit Genesis is not required for the selected
+   native route. automatic_writer.protocol initializes its own transaction Audit
+   when an actual admitted Candidate requires one. Use the existing manual
+   bootstrap only for a separately authorized real manual transaction; never
+   copy an old completed transaction or audit head.
    Actual new SHAs and API bodies remain unresolved until their reviewed inputs
    exist; no executable activation packet is invented from nulls.
 8. Re-serialize the approved lifecycle policy with actual Genesis, exact raw and

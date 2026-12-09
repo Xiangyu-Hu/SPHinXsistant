@@ -27,9 +27,9 @@ Never silently increase scopes or disclose credentials to the operator.
 [GitHub PAT guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
 
 Aim for a consolidated setup session: installation, exact-plan approval, actual-ID
-binding and any second reviewed plan. Up to two Owner UI saves may still be
-needed for Environment administrator bypass. The documented REST write body
-omits this setting; no undocumented parameter or assumed false is accepted.
+binding and any second reviewed plan. Retain administrator bypass true on both
+Environments as explicitly accepted for exceptional administrative recovery. No
+UI save is needed; the value still requires an actual read, not an assumption.
 Genuine future Owner decisions can require a later brief session once exact
 hosted subjects exist. No approval requirement is waived by App installation.
 

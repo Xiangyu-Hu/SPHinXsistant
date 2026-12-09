@@ -1,23 +1,23 @@
 {
-  "schema_version": 1,
+  "credential_observation_sha256": "ff49f4e149042f384cbb246390300603d3b102be4c3b6fcc629b0f8c7560deba",
+  "default_branch": "main",
+  "environments": {
+    "ci-v2-audit-writer": 29843114497,
+    "ci-v2-automatic-writer": 29843156580
+  },
+  "observed_at": "2026-12-07",
+  "owner_id": 37415154,
+  "provisioning_verified": true,
   "repository": "Xiangyu-Hu/SPHinXsistant",
   "repository_id": 1375879845,
-  "default_branch": "main",
-  "owner_id": 37415154,
-  "writer_app_id": 6026750,
-  "writer_installation_id": 188308400,
-  "writer_app_owner_id": 239840087,
-  "writer_ownership_approved": true,
-  "observed_at": "2026-12-07",
-  "provisioning_verified": false,
-  "environments": {
-    "ci-v2-audit-writer": null,
-    "ci-v2-automatic-writer": null
-  },
   "rulesets": {
-    "history": null,
-    "writer": null,
-    "source": null
+    "history": 28926773,
+    "source": 28927013,
+    "writer": 28926808
   },
-  "credential_observation_sha256": null
+  "schema_version": 1,
+  "writer_app_id": 6026750,
+  "writer_app_owner_id": 239840087,
+  "writer_installation_id": 188308400,
+  "writer_ownership_approved": true
 }

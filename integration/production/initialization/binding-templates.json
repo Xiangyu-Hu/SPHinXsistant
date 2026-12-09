@@ -1,0 +1,252 @@
+{
+  "application_deployment": {
+    "enabled": false,
+    "path": "configs/ci_v2_automatic_deployment.json",
+    "sha256": "49bc07a2b61dcefd5c05c06b4a725d057f5fcb7adac7ef96ef347ebc295ecd5b"
+  },
+  "external_deployment_template": {
+    "authority_policy_path": "configs/ci_v2_production_owner_policy.json",
+    "authority_policy_sha256": "941f6606261a09ffaa5774b9fa469b5d64d48adf7157b1b152f525dfaab26696",
+    "build_events": [
+      "workflow_dispatch",
+      "schedule"
+    ],
+    "completion_witness": null,
+    "continuous_policy_path": "configs/ci_v2_production_source_policy.json",
+    "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
+    "default_branch": "main",
+    "execution_contract_sha256": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+    "implementation_revision": "<ACTUAL_PROTECTED_MERGE_SHA_WITH_REVIEWED_HEAD_AS_ANCESTOR>",
+    "purpose": "CONTINUOUS_CANDIDATE_BUILD_ONLY",
+    "registry_path": "configs/ci_v2_production_root_registry.json",
+    "registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
+    "repository": "Xiangyu-Hu/SPHinXsistant",
+    "repository_id": 1375879845,
+    "scheduled_policy_path": "configs/ci_v2_production_scheduled_policy.json",
+    "scheduled_policy_sha256": "bbc66e9711090c1be425e6428a475e6dbfbf3d73b8b46fcc668b0fe697ebda5d",
+    "schema_version": 3,
+    "workflow_path": ".github/workflows/upstream_refresh.yml"
+  },
+  "external_variable_names": [
+    "CONTINUOUS_BUILD_DEPLOYMENT_JSON",
+    "CONTINUOUS_BUILD_DEPLOYMENT_SHA256",
+    "AUTOMATIC_LIFECYCLE_POLICY_PATH",
+    "AUTOMATIC_LIFECYCLE_POLICY_SHA256"
+  ],
+  "genuine_files_required": [],
+  "manual_optional_workflows": "REMAIN_DISABLED; no registration/archive/R4 deployment pairs required",
+  "source_changes": {
+    "configs/ci_v2_production_lifecycle_policy.json": {
+      "benchmark_sha256": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+      "build_fingerprint": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+      "component_fingerprints": {
+        "admission": "bec0e26fda36ab75980bc2a787ba9edbf9ce35e956e78a6da067f9616f40b7b0",
+        "benchmark": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+        "construction": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+        "evaluation": "587a6e4ff88bad6a9f15471b237d2fb9267c6f42b596bcfb6412c23a744576ff",
+        "lifecycle": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+        "retrieval": "1b21c01ef077549c60ba17109cc9381d1172b6e483c707c146cb7d80bcaa3f6d"
+      },
+      "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
+      "deployment_path": "configs/ci_v2_automatic_deployment.json",
+      "deployment_sha256": "49bc07a2b61dcefd5c05c06b4a725d057f5fcb7adac7ef96ef347ebc295ecd5b",
+      "derived_ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
+      "enabled": true,
+      "expires_at": null,
+      "genesis_sha": "af36c01ca02ce6b7d1d101fe9b19e34c852602cc",
+      "governance_sha256": "458bb850c18b05dff293b6f64f10a5d42c5540d26fad2e7971cc9407664555a2",
+      "historical_rows_sha256": "659af559de9d648a73c2aa0706b0308721bd16f66da2a76012e7767d6b1e323e",
+      "history_ruleset_id": 28926773,
+      "implementation_contract_sha256": "70ebe1cf8d9c83b692e4e6f997a5644b2e70ce7f00af7a32d0aec8d168f1358f",
+      "initial_parent_key": "official-research-parent-9519233d",
+      "installation_id": 188308400,
+      "kind": "AUTOMATIC_LIFECYCLE_V1",
+      "licenses": [
+        {
+          "name": "Apache-2.0-SPHinXsys.txt",
+          "path": "LICENSE",
+          "repository": "SPHinXsys",
+          "sha256": "a58a31e19f0df71ea68e78cedb67f309822717f1aa59e898ff0489c0184edd45"
+        },
+        {
+          "name": "MIT-SPHinXsim.txt",
+          "path": "LICENSE",
+          "repository": "SPHinXsim",
+          "sha256": "69e91f0babc5a2b21fc484a3c868d7f94890cc1cb7515b3edf80e73dfbcc0e14"
+        },
+        {
+          "name": "ISC-Mapbox-earcut-source.txt",
+          "path": "src/for_2D_build/geometries/earcut.hpp",
+          "repository": "SPHinXsys",
+          "sha256": "72a40ebfb4336a49f0a7a3089a9919e8f7bcbe11f8e31422897c4f62390770e6"
+        },
+        {
+          "name": "TriangleMeshDistance-MIT-source.txt",
+          "path": "src/for_3D_build/geometries/TriangleMeshDistance.h",
+          "repository": "SPHinXsys",
+          "sha256": "27e5a40a0fe4b5c3735013ec0414637bbb6e3147053372b52d8bfa1a3985cc01"
+        },
+        {
+          "name": "stl-reader-BSD-source.txt",
+          "path": "src/for_3D_build/geometries/stl_reader.h",
+          "repository": "SPHinXsys",
+          "sha256": "e842e61cedc43c0878b8af10353080d5c66171dfbd967f9994ae57e248a30a77"
+        },
+        {
+          "name": "Polar-decomposition-MIT-source.txt",
+          "path": "src/for_3D_build/particle_dynamics/solid_dynamics/polar_decomposition_3x3.h",
+          "repository": "SPHinXsys",
+          "sha256": "313db0a7ba0f140cfb87a4e641c0c26c79be8749990eb256ca5a04d5b8fedfa3"
+        },
+        {
+          "name": "TinyXML-2-source.txt",
+          "path": "src/shared/tools/tinyxml2.h",
+          "repository": "SPHinXsys",
+          "sha256": "6f577b11e64d7133aedf4b418142af56d39823a2367c82ca7f121cb11c8b8d88"
+        }
+      ],
+      "max_advance_commits": 4096,
+      "max_generations": 512,
+      "permissions": {
+        "admission": true,
+        "construction": true,
+        "deployment": true,
+        "derived_registry": true,
+        "publication": true
+      },
+      "q1_implementation_sha256": "ee2a4e087d9833f8757c86e72ea76b91c27bc05b6fbcd7539d4fc9d50e39d5c3",
+      "quality_v3": {
+        "policy": {
+          "path": "configs/ci_v2_quality_admission_step986a.json",
+          "sha256": "d62444a4625838adab97988d6802c66e03e29aed27771b68b2cf1f1ac748c97d"
+        },
+        "references": {
+          "path": "configs/ci_v2_admission_references_production.json",
+          "sha256": "5f08ec815feee7a9e252059d6d1fc29826addabfd687ab13cc51dbae644cc30d"
+        }
+      },
+      "release_prefix": "ci-v2-admitted",
+      "repository": "Xiangyu-Hu/SPHinXsistant",
+      "repository_id": 1375879845,
+      "root_registry_canonical_sha256": "2037da7f02cd119b4ead8e85bd41f91c9d559abfdf470f7ba7d9eb3861b57008",
+      "root_registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
+      "root_revision": "cfe7fabf664c4e051a6d468135c50723ee22cc5f",
+      "ruleset_observation": {
+        "evidence_path": "configs/ci_v2_production_runtime_observation.json",
+        "evidence_sha256": "dc81bff1a0bd96dc57eefa0925fc32356954aa23ced1c58c3f4ae4494709f331",
+        "mode": "OWNER_PINNED_WITH_LIVE_PUBLIC_PROJECTION",
+        "operation": "AUTOMATIC_LIFECYCLE",
+        "risk_acceptance": "CURRENT_BYPASS_CONFIGURATION_UNVERIFIABLE"
+      },
+      "schema_version": 3,
+      "valid_from": "2026-12-07T11:24:15Z",
+      "writer_environment": "ci-v2-automatic-writer",
+      "writer_environment_id": 29843156580,
+      "writer_integration_id": 6026750,
+      "writer_ruleset_id": 28926808
+    },
+    "configs/ci_v2_production_owner_policy.json": {
+      "allow_repository_owner": true,
+      "authorized_approver_ids": [],
+      "default_branch": "main",
+      "enabled": true,
+      "registry_path": "configs/ci_v2_production_root_registry.json",
+      "repository": "Xiangyu-Hu/SPHinXsistant",
+      "repository_id": 1375879845,
+      "schema_version": 1,
+      "workflow_path": ".github/workflows/upstream_refresh.yml"
+    },
+    "configs/ci_v2_production_scheduled_policy.json": {
+      "automatic_registration": false,
+      "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
+      "enabled": true,
+      "expires_at": null,
+      "operation": "SCHEDULED_CONTINUOUS_CANDIDATE_BUILD",
+      "production_promotion": "NOT_AUTHORIZED",
+      "publication_enabled": true,
+      "registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
+      "release_prefix": "ci-v2-continuous-completion",
+      "repository": "Xiangyu-Hu/SPHinXsistant",
+      "repository_id": 1375879845,
+      "research_approval": "NOT_GRANTED",
+      "schema_version": 1,
+      "valid_from": "2026-12-07T11:24:15Z",
+      "workflow_path": ".github/workflows/upstream_refresh.yml"
+    },
+    "configs/ci_v2_production_source_policy.json": {
+      "automatic_registration": false,
+      "automatic_research_approval": false,
+      "automatic_reuse": false,
+      "build_fingerprint": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+      "eligible_parents": [
+        {
+          "expected_reference_sha256": "2383dfa9a158c7376186f9874311c6592c18da739cf322f0e7456681e09a7f73",
+          "key": "official-research-parent-9519233d",
+          "node_id": "sha256-9519233d556d62ae8660d340a8f9792d3058c44ec6d975864f3b1a1619e23767",
+          "package_checksum": "c7a23c15cace0f228214b448aafd5241427723f3a9c72283c2bbc39034133823"
+        }
+      ],
+      "enabled": true,
+      "expires_at": null,
+      "max_advance_commits": 4096,
+      "mode": "CONTINUOUS_SCOPE",
+      "operation": "BUILD_CANDIDATE",
+      "orchestration_fingerprint": "f85870083f2c6ac5006026561b450b014c842df672523c79f0b54774a63bd905",
+      "policy_id": "sphinxsistant-production-main-v1",
+      "production_promotion": "NOT_AUTHORIZED",
+      "requirements": {
+        "p8": "BLOCKED",
+        "parent_qualification": "P4_1_AND_FRESH_PARENT_R2",
+        "q1": "PRESERVE_VERSION_PAIR_QUALIFICATION",
+        "relationships": "SAME_OR_FAST_FORWARD",
+        "retrieval": "FROZEN_R2_AND_INDEPENDENT_REPLAY",
+        "source_verification": "CLEAN_GIT_TREE_BLOBS_AND_SOURCE_STATE",
+        "structural_parity": "INDEPENDENT_FULL_BUILD_REQUIRED"
+      },
+      "research_baseline_created": false,
+      "research_only": true,
+      "retrieval_quality": "QUALITY_REVIEW_REQUIRED",
+      "scheduled_execution": false,
+      "schema_version": 1,
+      "upstreams": {
+        "SPHinXsim": {
+          "branch": "main",
+          "repository_id": 1169919490,
+          "url": "https://github.com/Xiangyu-Hu/SPHinXsim.git"
+        },
+        "SPHinXsys": {
+          "branch": "master",
+          "repository_id": 189070140,
+          "url": "https://github.com/Xiangyu-Hu/SPHinXsys.git"
+        }
+      },
+      "valid_from": "2026-12-07T11:24:15Z"
+    },
+    "configs/production_resources.json": {
+      "credential_observation_sha256": "ff49f4e149042f384cbb246390300603d3b102be4c3b6fcc629b0f8c7560deba",
+      "default_branch": "main",
+      "environments": {
+        "ci-v2-audit-writer": 29843114497,
+        "ci-v2-automatic-writer": 29843156580
+      },
+      "observed_at": "2026-12-07",
+      "owner_id": 37415154,
+      "provisioning_verified": true,
+      "repository": "Xiangyu-Hu/SPHinXsistant",
+      "repository_id": 1375879845,
+      "rulesets": {
+        "history": 28926773,
+        "source": 28927013,
+        "writer": 28926808
+      },
+      "schema_version": 1,
+      "writer_app_id": 6026750,
+      "writer_app_owner_id": 239840087,
+      "writer_installation_id": 188308400,
+      "writer_ownership_approved": true
+    }
+  },
+  "standalone_manual_audit_genesis_required": false,
+  "status": "MATERIALIZED_SOURCE_PROPOSAL_AWAITING_PROTECTED_OWNER_REVIEW",
+  "warning": "Source files and planned Genesis are factual proposals, not approval or created remote state. Only external implementation_revision awaits the actual protected merge."
+}

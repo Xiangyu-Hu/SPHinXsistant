@@ -124,9 +124,9 @@ repository-wide compare-and-swap. The tool revalidates immediately before/after
 individual operations, but cannot promise to prevent every race between them.
 Failures/interruption yield a private per-operation journal, not a claim of
 rollback. Inspect actual state; reconcile it against the exact reviewed plan.
-Completed desired effects are recognized without repeat writes. Supported
-Environment fields may complete while administrator bypass still requires an
-Owner UI save; this returns PARTIAL and keeps automation disabled.
+Completed desired effects are recognized without repeat writes. Administrator
+bypass true on both Environments is accepted for exceptional administrative
+recovery. Retain it and verify actual readback; no Owner UI save is required.
 
 Do not delete newly created protected resources automatically. Do not restore an
 old value over someone else's later change or export Secret values as a backup.

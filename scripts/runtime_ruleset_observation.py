@@ -1,6 +1,6 @@
 """Stdlib-only Owner-pinned runtime projection; no credential or write authority.
 
-Historical Owner evidence is a reviewed policy input, never a live bypass claim.
+Historical configuration evidence is an Owner-reviewed policy input, never a live bypass claim.
 The credential-only PR #14 snapshot is deliberately incompatible with this schema.
 """
 from datetime import datetime, timezone
@@ -18,6 +18,9 @@ RISK = 'CURRENT_BYPASS_CONFIGURATION_UNVERIFIABLE'
 OWNER_RISK = 'OWNER_CAN_CHANGE_RULES_AND_ROLL_BACK_BETWEEN_OBSERVATIONS'
 REPOSITORY = 'Xiangyu-Hu/SPHinXsistant'
 REPOSITORY_ID, OWNER_ID, APP_ID = 1375879845, 37415154, 6026750
+SETUP_OBSERVER = {'kind': 'GitHubAppInstallation', 'app_id': 5923576,
+    'installation_id': 185841688, 'account_id': OWNER_ID,
+    'repository_id': REPOSITORY_ID, 'repository_selection': 'selected'}
 ROW = {'id', 'target', 'enforcement', 'conditions', 'bypass_actors', 'rules'}
 MANUAL_FIELDS = {'schema_version', 'trust_model', 'repository', 'repository_id', 'owner_id',
     'workflow_path', 'default_branch', 'implementation_contract_sha256', 'valid_from',
@@ -144,7 +147,7 @@ def manual_policy(project, config):
 
 
 def load(project, policy, *, default_branch, governance_sha256, operation, now=None):
-    """Load full Owner evidence through the *runtime* policy's raw-byte pin."""
+    """Load full reviewed configuration evidence through the runtime policy pin."""
     need(operation in ('MANUAL_R4', 'AUTOMATIC_LIFECYCLE'), 'RUNTIME_OBSERVATION_OPERATION_DENIED')
     need(type(policy.get('schema_version')) is int and policy['schema_version'] == 2,
          'RUNTIME_OBSERVATION_VERSION_REQUIRED')
@@ -154,9 +157,12 @@ def load(project, policy, *, default_branch, governance_sha256, operation, now=N
          and descriptor['mode'] == MODE and descriptor['risk_acceptance'] == RISK
          and descriptor['operation'] == operation, 'RUNTIME_OBSERVATION_RISK_AND_SCOPE_REQUIRED')
     evidence = read_pinned(project, descriptor['evidence_path'], descriptor['evidence_sha256'])
-    need(isinstance(evidence, dict) and set(evidence) == EVIDENCE_FIELDS
-         and type(evidence['schema_version']) is int and evidence['schema_version'] == 1
-         and evidence['kind'] == 'OWNER_RUNTIME_RULESET_OBSERVATION_V1'
+    version = evidence.get('schema_version') if isinstance(evidence, dict) else None
+    extra = {'source', 'provisioning_observation_sha256', 'reviewed_base_sha'} if version == 2 else set()
+    need(isinstance(evidence, dict) and set(evidence) == EVIDENCE_FIELDS | extra
+         and type(version) is int and version in (1, 2)
+         and evidence['kind'] == ('SETUP_RUNTIME_RULESET_OBSERVATION_V2' if version == 2
+                                  else 'OWNER_RUNTIME_RULESET_OBSERVATION_V1')
          and evidence['purpose'] == 'RUNTIME_GOVERNANCE_POLICY_INPUT',
          'INVALID_RUNTIME_OWNER_EVIDENCE')
     need(policy['repository'] == evidence['repository'] == REPOSITORY
@@ -168,18 +174,36 @@ def load(project, policy, *, default_branch, governance_sha256, operation, now=N
     if operation == 'MANUAL_R4':
         need(type(policy['owner_id']) is int and policy['owner_id'] == OWNER_ID,
              'RUNTIME_OBSERVATION_OWNER_MISMATCH')
-    need(canonical(evidence['observer']) == canonical({'id': OWNER_ID, 'login': 'Xiangyu-Hu',
-        'repository_admin_observed': True}), 'RUNTIME_OWNER_OBSERVER_REQUIRED')
+    if version == 1:
+        need(canonical(evidence['observer']) == canonical({'id': OWNER_ID, 'login': 'Xiangyu-Hu',
+            'repository_admin_observed': True}), 'RUNTIME_OWNER_OBSERVER_REQUIRED')
+    else:
+        # Setup observations are facts approved through protected policy source,
+        # never a forged Owner session. Live projections remain mandatory.
+        need(canonical(evidence['observer']) == canonical(SETUP_OBSERVER)
+             and evidence['source'] == 'AUTHENTICATED_SETUP_INSTALLATION'
+             and evidence['expires_at'] is None
+             and isinstance(evidence['provisioning_observation_sha256'], str)
+             and re.fullmatch('[0-9a-f]{64}', evidence['provisioning_observation_sha256'])
+             and isinstance(evidence['reviewed_base_sha'], str)
+             and re.fullmatch('[0-9a-f]{40}', evidence['reviewed_base_sha']),
+             'RUNTIME_SETUP_OBSERVER_REQUIRED')
     need(all(type(evidence[k]) is int and type(policy[k]) is int and evidence[k] == policy[k] > 0
         for k in ('history_ruleset_id', 'writer_ruleset_id', 'writer_integration_id'))
          and evidence['writer_integration_id'] == APP_ID
          and type(evidence['default_ruleset_id']) is int and evidence['default_ruleset_id'] > 0
          and len({evidence[k] for k in ('history_ruleset_id', 'writer_ruleset_id', 'default_ruleset_id')}) == 3,
          'RUNTIME_OBSERVATION_RULESET_BINDING_MISMATCH')
-    observed, expires = time(evidence['observed_at']), time(evidence['expires_at'])
-    start, end = time(policy['valid_from']), time(policy['expires_at'])
-    need(observed <= start <= (now or datetime.now(timezone.utc)) < end <= expires,
-         'RUNTIME_OBSERVATION_NOT_CURRENT_OR_OUTSIDE_POLICY')
+    observed, start = time(evidence['observed_at']), time(policy['valid_from'])
+    current = now or datetime.now(timezone.utc)
+    if version == 1:
+        expires, end = time(evidence['expires_at']), time(policy['expires_at'])
+        need(observed <= start <= current < end <= expires,
+             'RUNTIME_OBSERVATION_NOT_CURRENT_OR_OUTSIDE_POLICY')
+    else:
+        end = None if policy['expires_at'] is None else time(policy['expires_at'])
+        need(observed <= start <= current and (end is None or current < end),
+             'RUNTIME_OBSERVATION_NOT_CURRENT_OR_OUTSIDE_POLICY')
     rows = evidence['rulesets']
     ids = [evidence[k] for k in ('history_ruleset_id', 'writer_ruleset_id', 'default_ruleset_id')]
     need(isinstance(rows, list) and len(rows) == 3, 'RUNTIME_COMPLETE_RULESETS_REQUIRED')
@@ -240,9 +264,14 @@ def observe(evidence, read, *, update_read=None):
         else:
             status = 'NOT_RETURNED_LIVE_BYPASS_UNVERIFIED'
         visibility.append({'ruleset_id': expected['id'], 'bypass_observation': status})
-    return {'status': 'OWNER_PINNED_PUBLIC_PROJECTION_MATCHES', 'mode': MODE,
-        'owner_evidence_canonical_sha256': digest(evidence), 'owner_observed_at': evidence['observed_at'],
-        'owner_evidence_expires_at': evidence['expires_at'], 'live_ruleset_projection': 'MATCHES',
+    # Keep historical output compatible; new evidence names the actual observer.
+    prefix = 'configuration' if evidence['schema_version'] == 2 else 'owner'
+    facts = {prefix + '_evidence_canonical_sha256': digest(evidence),
+        prefix + '_observed_at': evidence['observed_at'],
+        prefix + '_evidence_expires_at': evidence['expires_at']}
+    return {'status': 'OWNER_PINNED_PUBLIC_PROJECTION_MATCHES', 'mode': MODE, **facts,
+        'observation_source': evidence.get('source', 'AUTHENTICATED_OWNER_CLI'),
+        'observation_principal': evidence['observer'], 'live_ruleset_projection': 'MATCHES',
         'bypass_visibility': visibility, 'complete_current_ruleset_verification': False,
         'update_parameters_observation': update_observation,
         'risk_acceptance': RISK, 'authorization': 'NOT_GRANTED'}

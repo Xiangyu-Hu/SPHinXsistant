@@ -11,8 +11,13 @@ from test_automatic_lifecycle import policy as fixture_policy
 
 class WriterGateTests(unittest.TestCase):
     def setUp(self):
-        self.policy=fixture_policy();self.policy.update(repository=manual.REPOSITORY,repository_id=manual.REPOSITORY_ID)
-        self.config={'repository':manual.REPOSITORY,'repository_id':manual.REPOSITORY_ID,'default_branch':'ci-upstream-refresh',
+        from src import production_destination as destination
+        fixture=destination.resources();fixture.update(provisioning_verified=True,credential_observation_sha256='a'*64)
+        context=patch.object(destination,'resources',return_value=fixture)
+        context.start();self.addCleanup(context.stop)
+        self.policy=fixture_policy();self.policy.update(repository=manual.REPOSITORY,repository_id=manual.REPOSITORY_ID,
+            writer_integration_id=manual.APP_ID,installation_id=manual.INSTALLATION_ID)
+        self.config={'repository':manual.REPOSITORY,'repository_id':manual.REPOSITORY_ID,'default_branch':'main',
             'workflow_path':'.github/workflows/upstream_refresh.yml','implementation_revision':'a'*40}
         self.project=Path(__file__).resolve().parents[1];base='/repos/'+manual.REPOSITORY
         a={'id':1,'target':'branch','enforcement':'active','conditions':{'ref_name':{'include':['refs/heads/ci-v2-authority-audit/*'],'exclude':[]}},
@@ -21,19 +26,19 @@ class WriterGateTests(unittest.TestCase):
             'rules':[{'type':'creation'},{'type':'update','parameters':{'update_allows_fetch_and_merge':False}}]}
         params={'required_approving_review_count':1,'require_code_owner_review':True,'dismiss_stale_reviews_on_push':True}
         protected={'id':3,'target':'branch','enforcement':'active','bypass_actors':[],
-            'conditions':{'ref_name':{'include':['refs/heads/ci-upstream-refresh'],'exclude':[]}},
+            'conditions':{'ref_name':{'include':['refs/heads/main'],'exclude':[]}},
             'rules':[{'type':'deletion'},{'type':'non_fast_forward'},{'type':'pull_request','parameters':params}]}
-        env={'id':self.policy['writer_environment_id'],'name':self.policy['writer_environment'],'can_admins_bypass':False,'protection_rules':[{'id':1,'type':'branch_policy'}],
+        env={'id':self.policy['writer_environment_id'],'name':self.policy['writer_environment'],'can_admins_bypass':True,'protection_rules':[{'id':1,'type':'branch_policy'}],
             'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True}}
         self.responses={base:{'owner':{'id':manual.OWNER_ID}},base+'/environments/'+self.policy['writer_environment']:env,
-            base+'/environments/'+self.policy['writer_environment']+'/deployment-branch-policies?per_page=100':{'total_count':1,'branch_policies':[{'name':'ci-upstream-refresh','type':'branch'}]},
-            base+'/rules/branches/ci-upstream-refresh':[{'type':k,'ruleset_id':3} for k in ('deletion','non_fast_forward','pull_request')],
+            base+'/environments/'+self.policy['writer_environment']+'/deployment-branch-policies?per_page=100':{'total_count':1,'branch_policies':[{'name':'main','type':'branch'}]},
+            base+'/rules/branches/main':[{'type':k,'ruleset_id':3} for k in ('deletion','non_fast_forward','pull_request')],
             base+'/rulesets/1':a,base+'/rulesets/2':b,base+'/rulesets/3':protected}
         self.policy['governance_sha256']=digest({'schema_version':1,'rulesets':[a,b]})
         self.client=Mock();self.client._api.side_effect=lambda method,path:deepcopy(self.responses[path]) if method=='GET' else self.fail('API WRITE')
         self.environment={'GITHUB_JOB':'automatic-parent-writer','GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_ARCH':'ARM64',
             'GITHUB_RUN_ATTEMPT':'1','GITHUB_WORKSPACE':str(self.project),'GITHUB_SHA':'a'*40,'GITHUB_WORKFLOW_SHA':'a'*40,
-            'GITHUB_WORKFLOW_REF':manual.REPOSITORY+'/.github/workflows/upstream_refresh.yml@refs/heads/ci-upstream-refresh'}
+            'GITHUB_WORKFLOW_REF':manual.REPOSITORY+'/.github/workflows/upstream_refresh.yml@refs/heads/main'}
         self.stack=[]
         for obj,name,kwargs in ((writer.genuine,'_checkout',{}),(writer.genuine,'_scheduled_context',{'return_value':{}}),
                 (writer.genuine,'_scheduled_identity',{'return_value':{'run_id':10}}),
@@ -56,6 +61,17 @@ class WriterGateTests(unittest.TestCase):
             with self.subTest(rules=rules):
                 env['protection_rules']=rules
                 with self.assertRaisesRegex(ValueError,'AUTOMATIC_ENVIRONMENT_CONFIGURATION_REQUIRED'):self.observe()
+    def test_accepted_admin_bypass_requires_explicit_true_before_credentials(self):
+        env=self.responses['/repos/'+manual.REPOSITORY+'/environments/'+self.policy['writer_environment']]
+        for bad in (False,None,1,'true','missing'):
+            with self.subTest(value=bad):
+                if bad=='missing':env.pop('can_admins_bypass',None)
+                else:env['can_admins_bypass']=bad
+                with patch.object(manual,'verify_token') as token:
+                    with self.assertRaisesRegex(ValueError,'AUTOMATIC_ENVIRONMENT_CONFIGURATION_REQUIRED'):self.observe(token=True)
+                    token.assert_not_called()
+        env['can_admins_bypass']=True
+
     def test_missing_or_wrong_app_installation_cannot_write(self):
         with patch.object(manual,'verify_token',side_effect=ValueError('WRITER_INSTALLATION_TOKEN_REQUIRED')):
             with self.assertRaisesRegex(ValueError,'WRITER_INSTALLATION_TOKEN_REQUIRED'):self.observe(token=True)

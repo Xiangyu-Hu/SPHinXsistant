@@ -63,7 +63,7 @@ A future reviewed CI successor must cover all of the following together:
   destination authority. No string substitution or relaxed checks.
 - Environments: exact reviewed execution-branch policies for
   `ci-v2-audit-writer` and `ci-v2-automatic-writer`, professor reviewer,
-  prevent-self-review and no administrator bypass where supported. Do not rely
+  the existing self-review profile and administrator bypass true for exceptional recovery. Do not rely
   on `main`-bound templates for `next-integration`; prepare a coherent successor
   later. Current Setup implementation and CI V2 contracts remain preserved.
 - Rulesets: inspect existing rules first; require the reviewed checks and review

@@ -35,7 +35,7 @@ class WriterWorkflowTests(unittest.TestCase):
         self.assertNotIn('CI_V2_AUDIT_APP_PRIVATE_KEY',json.dumps(data['jobs']['inspect-transition']))
         self.assertIn("PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED == 'true'",writer['if'])
         for pin in ("github.repository_id == '1455203884'","github.actor_id == '239840087'",
-                    "github.ref == 'refs/heads/ci-upstream-refresh'",'github.run_attempt == 1'):
+                    "github.ref == 'refs/heads/main'",'github.run_attempt == 1'):
             self.assertIn(pin,writer['if'])
 
     def test_only_pinned_action_receives_key_and_token_is_step_scoped_and_revoked(self):
@@ -86,12 +86,12 @@ class WriterWorkflowTests(unittest.TestCase):
             if isinstance(node,ast.Import):roots.update(x.name.split('.')[0] for x in node.names)
             if isinstance(node,ast.ImportFrom):roots.add(node.module.split('.')[0])
         self.assertTrue(roots<={'hashlib','json','os','pathlib','re','subprocess','sys',
-                               'runtime_ruleset_observation','parent_authority_writer_bootstrap'})
+                               'runtime_ruleset_observation','parent_authority_writer_bootstrap','importlib'})
         bootstrap_tree=ast.parse((P/'scripts/parent_authority_writer_bootstrap.py').read_text())
         for node in ast.walk(bootstrap_tree):
             if isinstance(node,ast.Import):
                 self.assertTrue({x.name for x in node.names}<={'hashlib','json','re'})
-            if isinstance(node,ast.ImportFrom):self.assertEqual(node.module,'copy')
+            if isinstance(node,ast.ImportFrom):self.assertIn(node.module,('copy','src.production_destination'))
         helper=ast.parse((P/'scripts/runtime_ruleset_observation.py').read_text())
         helper_roots=set()
         for node in ast.walk(helper):
@@ -99,30 +99,52 @@ class WriterWorkflowTests(unittest.TestCase):
             if isinstance(node,ast.ImportFrom):helper_roots.add(node.module.split('.')[0])
         self.assertTrue(helper_roots<={'datetime','hashlib','json','pathlib','re','os','subprocess','urllib'})
         self.assertNotIn('PRIVATE_KEY',(P/'scripts/parent_authority_writer_gate.py').read_text())
-        for prefix in ('/.github/','/scripts/','/src/','/configs/'):
-            self.assertIn(prefix,(P/'.github/CODEOWNERS').read_text())
+        self.assertIn('* @Xiangyu-Hu',(P/'.github/CODEOWNERS').read_text())
 
     def test_actual_isolated_gate_ignores_repository_module_and_pythonpath_shadowing(self):
         import sys
-        with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory);script=root/'parent_authority_writer_gate.py'
-            script.write_bytes((P/'scripts/parent_authority_writer_gate.py').read_bytes())
-            marker=root/'UNTRUSTED_CODE_EXECUTED'
-            (root/'json.py').write_text('from pathlib import Path\nPath('+repr(str(marker))+').write_text("bad")\n')
-            env={**os.environ,'PYTHONPATH':str(root),'GITHUB_ACTIONS':'false'}
-            result=subprocess.run([sys.executable,'-I','-S','-B',str(script)],env=env,
-                cwd=root,capture_output=True,text=True,timeout=15)
-            self.assertEqual(result.returncode,1)
-            self.assertIn('WRITER_RUNTIME_IDENTITY_MISMATCH',result.stdout)
-            self.assertFalse(marker.exists())
+        for name,args in [('parent_authority_writer_gate.py',[]),('verify_ci_v2_writer_credentials.py',['preflight'])]:
+            with self.subTest(script=name),tempfile.TemporaryDirectory() as directory:
+                root=Path(directory);(root/'scripts').mkdir();(root/'src').mkdir();(root/'configs').mkdir()
+                script=root/'scripts'/name;script.write_bytes((P/'scripts'/name).read_bytes())
+                (root/'src/production_destination.py').write_bytes((P/'src/production_destination.py').read_bytes())
+                unconfigured=json.loads((P/'configs/production_resources.json').read_text())
+                unconfigured['provisioning_verified']=False
+                (root/'configs/production_resources.json').write_text(json.dumps(unconfigured))
+                marker=root/'UNTRUSTED_CODE_EXECUTED'
+                for path in (root/'json.py',root/'src/__init__.py',root/'scripts/json.py'):
+                    path.write_text('from pathlib import Path\nPath('+repr(str(marker))+').write_text("bad")\n')
+                env={**os.environ,'PYTHONPATH':str(root),'GITHUB_ACTIONS':'false'}
+                result=subprocess.run([sys.executable,'-I','-S','-B',str(script),*args],env=env,
+                    cwd=root,capture_output=True,text=True,timeout=15)
+                self.assertEqual(result.returncode,1)
+                self.assertIn('DESTINATION_NOT_PROVISIONED_OR_APPROVED',result.stdout)
+                self.assertEqual(result.stderr,'')
+                self.assertFalse(marker.exists())
+                # Synthetic configured input reaches the runtime guard under
+                # the same isolated launch flags; no API/key access is possible.
+                config=json.loads((root/'configs/production_resources.json').read_text())
+                config.update(provisioning_verified=True,credential_observation_sha256='a'*64)
+                (root/'configs/production_resources.json').write_text(json.dumps(config))
+                result=subprocess.run([sys.executable,'-I','-S','-B',str(script),*args],env=env,
+                    cwd=root,capture_output=True,text=True,timeout=15)
+                expected='WRITER_RUNTIME_IDENTITY_MISMATCH' if not args else 'UNTRUSTED_VERIFICATION_CONTEXT'
+                self.assertEqual(result.returncode,1)
+                self.assertIn(expected,result.stdout)
+                self.assertEqual(result.stderr,'')
+                self.assertFalse(marker.exists())
 
 
 class WriterGateTests(unittest.TestCase):
     def setUp(self):
+        from src import production_destination as destination
+        fixture=destination.resources();fixture.update(provisioning_verified=True,credential_observation_sha256='a'*64)
+        context=patch.object(destination,'resources',return_value=fixture)
+        context.start();self.addCleanup(context.stop)
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);self.root=Path(tmp.name)
         self.sha='a'*40;self.run_id=102
         r={'implementation_revision':self.sha,'repository':gate.REPOSITORY,'repository_id':gate.REPOSITORY_ID,
-           'workflow_path':gate.WORKFLOW,'default_branch':'ci-upstream-refresh','transaction_id':'2'*32}
+           'workflow_path':gate.WORKFLOW,'default_branch':'main','transaction_id':'2'*32}
         self.files={k:'0'*64 for k in hosted.CODE}
         self.config={'request':r,'proposal_sha256':'b'*64,'subject_sha256':'c'*64,'workflow_id':103,
             'implementation_contract_sha256':gate.digest({'schema_version':1,'operation':gate.OPERATION,'files':self.files})}
@@ -139,8 +161,8 @@ class WriterGateTests(unittest.TestCase):
         self.env={'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','RUNNER_ARCH':'ARM64',
             'GITHUB_JOB':'trusted-audit-writer','GITHUB_EVENT_NAME':'workflow_dispatch','GITHUB_REPOSITORY':gate.REPOSITORY,
             'GITHUB_REPOSITORY_ID':str(gate.REPOSITORY_ID),'GITHUB_ACTOR_ID':str(gate.OWNER_ID),'GITHUB_RUN_ATTEMPT':'1',
-            'GITHUB_RUN_ID':'102','GITHUB_REF':'refs/heads/ci-upstream-refresh','GITHUB_SHA':self.sha,'GITHUB_WORKFLOW_SHA':self.sha,
-            'GITHUB_WORKFLOW_REF':gate.REPOSITORY+'/'+gate.WORKFLOW+'@refs/heads/ci-upstream-refresh',
+            'GITHUB_RUN_ID':'102','GITHUB_REF':'refs/heads/main','GITHUB_SHA':self.sha,'GITHUB_WORKFLOW_SHA':self.sha,
+            'GITHUB_WORKFLOW_REF':gate.REPOSITORY+'/'+gate.WORKFLOW+'@refs/heads/main',
             'GITHUB_EVENT_PATH':str(self.event),'PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED':'true',
             'PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_JSON':raw,
             'PARENT_AUTHORITY_TRANSITION_DEPLOYMENT_SHA256':hashlib.sha256(raw.encode()).hexdigest(),
@@ -150,23 +172,23 @@ class WriterGateTests(unittest.TestCase):
             {'type':'pull_request','ruleset_id':5,'parameters':{'required_approving_review_count':1,
             'require_code_owner_review':True,'dismiss_stale_reviews_on_push':True}}]
         self.responses={self.base:{'full_name':gate.REPOSITORY,'id':gate.REPOSITORY_ID,'owner':{'id':gate.OWNER_ID,'type':'User'},
-            'default_branch':'ci-upstream-refresh','private':False},
+            'default_branch':'main','private':False},
             self.base+'/actions/runs/102/attempts/1':{'id':102,'run_attempt':1,'event':'workflow_dispatch','status':'in_progress',
-            'head_sha':self.sha,'head_branch':'ci-upstream-refresh','repository':{'id':gate.REPOSITORY_ID,'full_name':gate.REPOSITORY},
+            'head_sha':self.sha,'head_branch':'main','repository':{'id':gate.REPOSITORY_ID,'full_name':gate.REPOSITORY},
             'actor':{'id':gate.OWNER_ID,'type':'User'},'triggering_actor':{'id':gate.OWNER_ID,'type':'User'},'workflow_id':103},
             self.base+'/actions/workflows/103':{'id':103,'path':gate.WORKFLOW,'state':'active'},
-            self.base+'/git/ref/heads/ci-upstream-refresh':{'ref':'refs/heads/ci-upstream-refresh','object':{'sha':self.sha}},
+            self.base+'/git/ref/heads/main':{'ref':'refs/heads/main','object':{'sha':self.sha}},
             self.base+'/actions/runs/102/attempts/1/jobs?per_page=100':{'total_count':2,'jobs':[{'name':'inspect-transition',
             'head_sha':self.sha,'status':'completed','conclusion':'success','steps':[{'name':'Prepare verified Owner context for isolated Writer','conclusion':'success'}]}]},
-            self.base+'/environments/'+gate.ENVIRONMENT:{'id':gate.ENVIRONMENT_ID,'name':gate.ENVIRONMENT,'can_admins_bypass':False,
+            self.base+'/environments/'+gate.ENVIRONMENT:{'id':gate.ENVIRONMENT_ID,'name':gate.ENVIRONMENT,'can_admins_bypass':True,
             'protection_rules':[{'type':'required_reviewers','prevent_self_review':False,
                 'reviewers':[{'type':'User','reviewer':{'id':gate.OWNER_ID}}]}],
             'deployment_branch_policy':{'protected_branches':False,'custom_branch_policies':True}},
             self.base+'/environments/'+gate.ENVIRONMENT+'/deployment-branch-policies?per_page=100':{'total_count':1,
-            'branch_policies':[{'name':'ci-upstream-refresh','type':'branch'}]},
-            self.base+'/rules/branches/ci-upstream-refresh':self.rules,
+            'branch_policies':[{'name':'main','type':'branch'}]},
+            self.base+'/rules/branches/main':self.rules,
             self.base+'/rulesets/5':{'id':5,'target':'branch','enforcement':'active','bypass_actors':[],
-                'conditions':{'ref_name':{'include':['refs/heads/ci-upstream-refresh'],'exclude':[]}},'rules':deepcopy(self.rules)}}
+                'conditions':{'ref_name':{'include':['refs/heads/main'],'exclude':[]}},'rules':deepcopy(self.rules)}}
         self.calls=[]
     def api(self,ep,token=None):self.calls.append((ep,token));return deepcopy(self.responses[ep])
     def verify(self):
@@ -205,7 +227,7 @@ class WriterGateTests(unittest.TestCase):
             old=self.responses[path][key];self.responses[path][key]=value
             with self.assertRaises(ValueError):self.verify()
             self.responses[path][key]=old
-        self.responses[self.base+'/git/ref/heads/ci-upstream-refresh']['object']['sha']='f'*40
+        self.responses[self.base+'/git/ref/heads/main']['object']['sha']='f'*40
         with self.assertRaisesRegex(ValueError,'STALE_DEFAULT'):self.verify()
 
     def test_failed_owner_job_or_step_cannot_release_credentials(self):
@@ -217,7 +239,7 @@ class WriterGateTests(unittest.TestCase):
 
     def test_environment_id_reviewer_bypass_and_branch_policy_enforced(self):
         target=self.responses[self.base+'/environments/'+gate.ENVIRONMENT]
-        for key,bad in [('id',1),('can_admins_bypass',True)]:
+        for key,bad in [('id',1),('can_admins_bypass',False),('can_admins_bypass',None),('can_admins_bypass',1),('can_admins_bypass','true')]:
             old=target[key];target[key]=bad
             with self.assertRaisesRegex(ValueError,'ENVIRONMENT_PROTECTION'):self.verify()
             target[key]=old
@@ -225,7 +247,7 @@ class WriterGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.verify()
 
     def test_absent_branch_rules_or_broad_bypass_blocks_before_token(self):
-        path=self.base+'/rules/branches/ci-upstream-refresh';old=self.responses[path];self.responses[path]=[]
+        path=self.base+'/rules/branches/main';old=self.responses[path];self.responses[path]=[]
         with self.assertRaisesRegex(ValueError,'BRANCH_PROTECTION_REQUIRED'):self.verify()
         self.responses[path]=old;self.responses[self.base+'/rulesets/5']['bypass_actors']=[{'actor_type':'RepositoryRole','actor_id':5,'bypass_mode':'always'}]
         with self.assertRaisesRegex(ValueError,'BYPASS_OR_SCOPE_UNSAFE'):self.verify()

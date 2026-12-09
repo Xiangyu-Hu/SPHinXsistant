@@ -1,0 +1,17 @@
+{
+  "automatic_registration": false,
+  "continuous_policy_sha256": "4e5e06c5ccfd990b43365c3380ce85ae941516a6aa5a57fa81d114c0b7570922",
+  "enabled": true,
+  "expires_at": null,
+  "operation": "SCHEDULED_CONTINUOUS_CANDIDATE_BUILD",
+  "production_promotion": "NOT_AUTHORIZED",
+  "publication_enabled": true,
+  "registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
+  "release_prefix": "ci-v2-continuous-completion",
+  "repository": "Xiangyu-Hu/SPHinXsistant",
+  "repository_id": 1375879845,
+  "research_approval": "NOT_GRANTED",
+  "schema_version": 1,
+  "valid_from": "2026-12-07T11:24:15Z",
+  "workflow_path": ".github/workflows/upstream_refresh.yml"
+}

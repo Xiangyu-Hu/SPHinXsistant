@@ -46,10 +46,10 @@ Rulesets, supported Environment fields and secure conditional Secret submission.
 New allocated IDs can require a second exact plan, usually in the same session.
 Genuine source, policy, audit Environment and hosted Owner approvals still apply.
 
-If requested after Environment creation, disable **Allow administrators to bypass**
-for each writer Environment at [Environment settings](https://github.com/Xiangyu-Hu/SPHinXsistant/settings/environments).
-Up to two UI saves remain because the documented REST write body does not expose
-this setting. It must be observed false; a missing field is not a pass.
+Retain **Allow administrators to bypass** in both writer Environments for
+exceptional administrative recovery. The user accepted the actual true setting
+on 7 December 2026; no UI save is required. Preserve the audit Owner reviewer,
+the automatic Environment without reviewers and both main-only branch policies.
 
 After migration acceptance, explicitly authorize removal of the exact temporary
 Setup installation (SETUP_APP.md). Cleanup preserves repository settings and the

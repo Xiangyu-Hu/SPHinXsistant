@@ -1,0 +1,94 @@
+{
+  "activation_after_verified_prerequisites": {
+    "AUTOMATIC_LIFECYCLE_ENABLED": "true",
+    "CONTINUOUS_CONSTRUCTION_ENABLED": "true",
+    "CONTINUOUS_PUBLICATION_ENABLED": "true",
+    "PARENT_AUTHORITY_WRITER_PREPARATION_ENABLED": "false"
+  },
+  "additional_spending_eur": 0,
+  "all_switches_currently": "false",
+  "bounds": {
+    "max_advance_commits": 4096,
+    "max_generations": 512,
+    "rationale": "Existing bounded lineage traversal and per-upstream construction work; implementation capacity guards, not GitHub authorization or scientific thresholds."
+  },
+  "credential_workflow": {
+    "id": 443995323,
+    "manual_audit_initialization_verification_required": false,
+    "matrix": [
+      "ci-v2-automatic-writer"
+    ],
+    "owner_first_attempt_dispatch_required": true,
+    "path": ".github/workflows/ci_v2_writer_credentials.yml",
+    "routine_audit_approval_dependency": false
+  },
+  "five_scientific_fingerprints": {
+    "admission": "bec0e26fda36ab75980bc2a787ba9edbf9ce35e956e78a6da067f9616f40b7b0",
+    "benchmark": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+    "construction": "7f66fe80e92d7263d5147d4fea551855184af75829f5b62993eb162acceb0cd8",
+    "evaluation": "587a6e4ff88bad6a9f15471b237d2fb9267c6f42b596bcfb6412c23a744576ff",
+    "retrieval": "1b21c01ef077549c60ba17109cc9381d1172b6e483c707c146cb7d80bcaa3f6d"
+  },
+  "kind": "INITIAL_PRODUCTION_REVIEW_PROPOSAL_NOT_AN_APPROVAL",
+  "owner_id": 37415154,
+  "owner_policy_approval": null,
+  "quality": {
+    "policy": {
+      "path": "configs/ci_v2_quality_admission_step986a.json",
+      "sha256": "d62444a4625838adab97988d6802c66e03e29aed27771b68b2cf1f1ac748c97d"
+    },
+    "references": {
+      "path": "configs/ci_v2_admission_references_production.json",
+      "sha256": "5f08ec815feee7a9e252059d6d1fc29826addabfd687ab13cc51dbae644cc30d"
+    }
+  },
+  "repository": "Xiangyu-Hu/SPHinXsistant",
+  "repository_id": 1375879845,
+  "risk_acceptance": [
+    "OWNER_MANAGED_GOVERNANCE_V1",
+    "OWNER_CAN_CHANGE_RULES_AND_ROLL_BACK_BETWEEN_OBSERVATIONS",
+    "OWNER_PINNED_WITH_LIVE_PUBLIC_PROJECTION",
+    "CURRENT_BYPASS_CONFIGURATION_UNVERIFIABLE"
+  ],
+  "root": {
+    "derived_ref": "refs/heads/ci-v2-authority-audit/derived-parent-state-v2",
+    "fresh_generation": 0,
+    "old_test_state_imported": false,
+    "reference_sha256": "2383dfa9a158c7376186f9874311c6592c18da739cf322f0e7456681e09a7f73",
+    "registry_sha256": "cf93450a849b91d52e01322eea544107cfdff9aa2d4c5766b29bec2f97c4089e",
+    "root_revision": "cfe7fabf664c4e051a6d468135c50723ee22cc5f"
+  },
+  "schema_version": 1,
+  "server_changes_authorized": false,
+  "validity": {
+    "calendar_renewal_required": false,
+    "credential_snapshot_ttl_required": false,
+    "expires_at": null,
+    "local_owner_cli_required": false,
+    "meaning": "UNTIL_PROTECTED_REPLACEMENT_OR_REVOCATION",
+    "owner_evidence": "Protected CODEOWNER PR approval and live API-verified Owner workflow_dispatch; Setup is only configuration evidence",
+    "start": "2026-12-07T11:24:15Z"
+  },
+  "workflow": {
+    "id": 443995324,
+    "path": ".github/workflows/upstream_refresh.yml",
+    "schedule_utc": "17 6 * * *",
+    "scheduled_only_native_boundary": true
+  },
+  "writer": {
+    "app_id": 6026750,
+    "audit_environment_id": 29843114497,
+    "audit_reviewer_id": 37415154,
+    "automatic_environment_id": 29843156580,
+    "automatic_reviewers": [],
+    "branches": [
+      "main"
+    ],
+    "can_admins_bypass": true,
+    "installation_id": 188308400,
+    "permissions": {
+      "contents": "write",
+      "metadata": "read"
+    }
+  }
+}

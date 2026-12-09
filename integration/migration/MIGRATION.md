@@ -23,8 +23,8 @@ for destination access/configuration and source integration is still required.
    authorization, the operator runs Inspect/Plan/Apply/Verify with exact-plan
    approval (SETUP_APP.md); professor-local gh/PAT remains a fallback.
    Four execution switches remain false. Configure supported Environment
-   fields/branches, restricted Rulesets, and secure Secret; finish manual bypass
-   controls where required. Preserve unrelated/stronger existing controls.
+   fields/branches, restricted Rulesets, and secure Secret; retain accepted true
+   administrator bypass on both Environments. Preserve unrelated/stronger existing controls.
    No blanket global Actions write setting is needed or changed automatically.
 4. **Bind actual destination authority.** Collect real App/install, Environment,
    Ruleset, Owner, workflow and source IDs; prepare the coherent existing-mechanism

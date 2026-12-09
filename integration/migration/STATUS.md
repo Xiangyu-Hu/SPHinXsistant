@@ -27,15 +27,15 @@
 The package prepares automatic Variables, supported Environment/reviewer/branch
 settings, Rulesets, secure conditional Secret creation and actual-ID collection.
 The professor can avoid individual Variable/Environment/Ruleset entry. It cannot
-promise automatic administrator-bypass control through an undocumented API;
-up to two UI protection saves remain, plus conditional App installation and
-existing exact Owner/CI approval. Target one consolidated setup session; genuine
+write administrator bypass through an undocumented API. The actual true setting
+is accepted on both Environments for exceptional administrative recovery; no UI
+save is required. Conditional App installation and exact Owner/CI approval remain. Target one consolidated setup session; genuine
 future hosted approval subjects may require an additional short Owner session.
 Permanent administrator access for the student is unnecessary.
 
 70 targeted local tests (38 original plus 32 Setup authentication tests) exercise read-only Inspect/Dry Run, identity/permission
 rejection, exact plan authorization, stale/expired/tampered plans, safe defaults,
-idempotence, Environment partial completion/manual bypass, preserved unrelated
+idempotence, Environment partial completion/explicit bypass readback, preserved unrelated
 settings, pagination, Secret stdin/no leakage, partial-failure journaling and
 reviewed-byte packet assembly. Actual Setup App identity/key authentication and permissions were verified separately;
 these tests do not establish destination server response shapes, atomic rollback

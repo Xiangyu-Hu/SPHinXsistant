@@ -63,8 +63,11 @@ def validate(value,raw_pin,*,now=None):
          'INVALID_AUTOMATIC_BOUNDS')
     need(value['permissions']=={'construction':True,'admission':True,'publication':True,
          'derived_registry':True,'deployment':True},'AUTOMATIC_SCOPES_NOT_APPROVED')
-    start,end=scope._time(value['valid_from']),scope._time(value['expires_at'])
-    need(start<= (now or datetime.now(timezone.utc)) <end,'AUTOMATIC_POLICY_EXPIRED_OR_NOT_CURRENT')
+    # Unbounded calendar validity is an explicit production V3 review choice;
+    # historical policies retain their finite-interval contract.
+    need(value['schema_version'] == 3 or value['expires_at'] is not None, 'INVALID_POLICY_TIME')
+    need(scope.policy_current(value['valid_from'],value['expires_at'],now=now),
+         'AUTOMATIC_POLICY_EXPIRED_OR_NOT_CURRENT')
     need(re.fullmatch('[a-z][a-z0-9-]{0,39}',value['release_prefix']) and
          re.fullmatch(r'configs/[A-Za-z0-9_.-]+\.json',value['deployment_path']), 'UNSAFE_AUTOMATIC_PATH')
     need(value['writer_environment']=='ci-v2-automatic-writer' and all(type(value[k]) is int and value[k]>0
