@@ -1,0 +1,73 @@
+{
+  "allowed_notice_hashes": [
+    "a58a31e19f0df71ea68e78cedb67f309822717f1aa59e898ff0489c0184edd45",
+    "828f2aed51b6526881a236758ec9b08cd69928fbfc70346d9d44a0b3a3444fe1",
+    "9dda21e976a872616ff51f6abeb16fea3407534d0bf21221bfcbef6b0fae358b",
+    "6095ad6860a9f66de67c4dbdedede8baa910932274e695c273a67f6f6dc4f369",
+    "69e91f0babc5a2b21fc484a3c868d7f94890cc1cb7515b3edf80e73dfbcc0e14",
+    "eabf59116857c496cd99aa7f0f6fba0d2390362fcc089ede3bc453be69c6ce23",
+    "23ff2801082e675e2ecca91dfcac91b0edd972ce7613ae8a8c6a82fcf6ebe756"
+  ],
+  "allowed_spdx": [
+    "MIT",
+    "Apache-2.0",
+    "ISC",
+    "BSD-3-Clause",
+    "Zlib"
+  ],
+  "approved_native_metadata_sha256": [
+    "57ccb732e5413bcf6c88868d44a8e62dcfb7adcb11022edd984d8641168e97c7",
+    "cbb1e6b55a71a7381f32ecf0dbdc145a2afc17ec188a26a11c985d4998d1c2b3"
+  ],
+  "authorization": {
+    "accepted_checkpoint": "c69c533160d1ac6cb994f5ff0540805202442017",
+    "basis": "EXPLICIT_USER_PROVIDED_AUTHORIZATION",
+    "excluded": [
+      "credentials and API keys",
+      "real user sessions",
+      "confidential user feedback",
+      "actual Expert QA collections",
+      "unrelated historical research materials"
+    ],
+    "independent_legal_verification": false,
+    "scope": [
+      "assistant application source",
+      "CI maintenance source",
+      "complete accepted native corpus packages",
+      "exact historical README.txt and DELIVERY.md metadata",
+      "original frozen 88-question benchmark",
+      "detailed evaluation evidence required for independent publisher verification"
+    ],
+    "source_attachment_sha256": "df7d13226662a362be4c426d70b6852d1ef642e7834ee05db89398851292bd8f"
+  },
+  "benchmark_public_authorized": true,
+  "benchmark_sha256": "bac0b31b74410eaff00246e628187ee07c4aaefb8747ad076f090393b71d1ab7",
+  "evaluation_evidence_public_authorized": true,
+  "native_payload_public_authorized": true,
+  "project_source_public_authorized": true,
+  "repository": "Xiangyu-Hu/SPHinXsistant",
+  "review_note": "Explicit user-provided public distribution authorization, bound to accepted metadata and original benchmark; no independent legal verification or blanket license assignment. Upstream obligations and drift checks remain. No remote action is authorized.",
+  "reviewed_notice_fingerprints": [
+    "101a2b78dac85ad5ae8e4244f2ac347471b60060836d0d4275bd11570328851d",
+    "110ab7f000a86665fbd1f82e4ececc26ab1859a8e821ab5c32f3790ac89d634f",
+    "26054e60ca99099ba87d8b455051c0c6ef38447238ad29dabcfa4f78f57e5257",
+    "29572b280c99c0ba436c2af90529ac6266b940e16a53de9584512df3013a8558",
+    "35e338405ea99cb694026bb3cef5e3d5b524f234a200506f30d9111887469b16",
+    "3d24db894377d964e163b09e9c3117abfa5f9b9f7822f3adf7eaf94f0f595041",
+    "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "683ce30cad550edf709ed5edf724561a59233a7dab1924b1f1364895f91f24c8",
+    "6a22c6686c9176cfe4201e13a50b7d6bb3b3b941f4e5da9b2343bad11250360e",
+    "6f467bc126c3cd8520d8628ad7ccb179a56f4e96fb22c2c4a003a87143f627f8",
+    "8d2337e69a7a434ad492e53ea5360f4567221595227038dda2e771b06fed46d4",
+    "ae3d44244fede5d11e2dc0d5ec374da8f6480b71c9d77eb05cec161997fe540f",
+    "aeeefc713c03d4c505e75cb6199ccc842b10ebccf7cf9e98949e356f4c120f1a",
+    "b8cfc17bd33b55f769ce746e55f6b56c22c63f513ac766bf7e58424211a63f26",
+    "c0825c675981c5041ea8434c92d36df6f4745706a8c6319e67edcf44e51467ce",
+    "c638b49ea53a52b063dca0baf97a1de77530ba69c17608c073bc8ddadfcedefe",
+    "d6d4184ee4b32c5da277192b433ba222c04ef0f28f101075d44d1be3ce0c91a1",
+    "e8cee2c269cd92367ffedb14ecd993211b3306af195459849999c537b2194783"
+  ],
+  "schema_version": 1,
+  "selected_hosted_benchmark_mode": "original-public",
+  "visibility": "PUBLIC"
+}
