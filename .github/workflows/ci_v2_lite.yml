@@ -1,0 +1,93 @@
+name: CI V2-Lite corpus maintenance
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Explicit initial bootstrap or normal maintenance
+        type: choice
+        options: [maintenance, bootstrap]
+        default: maintenance
+  schedule:
+    - cron: '17 3 * * *' # Daily 03:17 UTC; independent of Strict.
+permissions:
+  contents: read
+concurrency:
+  group: ci-v2-lite-corpus-maintenance
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: lite
+env:
+  PYTHONHASHSEED: '0'
+  PYTHONDONTWRITEBYTECODE: '1'
+  GRADIO_ANALYTICS_ENABLED: 'False'
+jobs:
+  construct:
+    if: vars.LITE_ZERO_ADDITIONAL_COST_CONFIRMED == 'true' && github.repository == 'Xiangyu-Hu/SPHinXsistant' && !github.event.repository.private && !github.event.repository.fork && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      should_publish: ${{ steps.maintain.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12.3'
+      - name: Provision pinned independent construction runtime
+        run: python -B scripts/lite_setup.py
+      - name: Shared manual and scheduled maintenance
+        id: maintain
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LITE_MODE: ${{ inputs.mode || 'maintenance' }}
+          INITIAL_ASSET: ${{ vars.LITE_BOOTSTRAP_ASSET_ID }}
+          INITIAL_SHA256: ${{ vars.LITE_BOOTSTRAP_ASSET_SHA256 }}
+          BENCHMARK_ASSET: ${{ vars.LITE_BENCHMARK_ASSET_ID }}
+          BENCHMARK_MODE: ${{ vars.LITE_BENCHMARK_MODE || 'original-public' }}
+        shell: bash
+        run: |
+          args=(release-run --mode "$LITE_MODE" --output state/job --benchmark-mode "$BENCHMARK_MODE")
+          if [[ -n "$INITIAL_ASSET" ]]; then args+=(--bootstrap-asset-id "$INITIAL_ASSET" --bootstrap-sha256 "$INITIAL_SHA256"); fi
+          if [[ -n "$BENCHMARK_ASSET" ]]; then args+=(--benchmark-asset-id "$BENCHMARK_ASSET"); fi
+          .venv/bin/python -B scripts/lite_maintain.py "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.maintain.outputs.should_publish == 'true'
+        with:
+          name: lite-publication
+          path: |
+            lite/state/job/handoff/handoff.tar.gz
+            lite/state/job/handoff/handoff.json
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: construct
+    if: needs.construct.result == 'success' && needs.construct.outputs.should_publish == 'true' && vars.LITE_ZERO_ADDITIONAL_COST_CONFIRMED == 'true' && github.repository == 'Xiangyu-Hu/SPHinXsistant' && !github.event.repository.private && !github.event.repository.fork && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12.3'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: lite-publication
+          path: lite/state/public-handoff
+      - name: Revalidate and publish complete native Release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEWED_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          args=(publish --handoff state/public-handoff --commit "$REVIEWED_COMMIT")
+          python -B scripts/lite_maintain.py "${args[@]}"
