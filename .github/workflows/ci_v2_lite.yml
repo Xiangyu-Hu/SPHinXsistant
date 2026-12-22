@@ -8,7 +8,7 @@ on:
         options: [maintenance, bootstrap]
         default: maintenance
   schedule:
-    - cron: '17 3 * * *' # Daily 03:17 UTC; independent of Strict.
+    - cron: '17 3 1,15 * *' # First and fifteenth, 03:17 UTC; independent of Strict.
 permissions:
   contents: read
 concurrency:

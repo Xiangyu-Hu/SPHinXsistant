@@ -13,6 +13,7 @@ import time
 from .common import digest, read, require
 from .application import bind
 from . import expert, provenance
+from .controller import gradio_access
 
 def verify_pins(spec):
     if spec.get('application_source'):
@@ -55,7 +56,9 @@ def main():
                 verify_pins(spec)
                 require(provenance.binding(assistant,spec)==proof['metadata'],'RUNNING_METADATA_CHANGED')
                 require(expert.binding(assistant,spec)==proof['expert'],'RUNNING_EXPERT_CHANGED')
-                value={'pid':os.getpid(),'nonce':spec['nonce'],'identity':spec['identity'],**proof}
+                value={'pid':os.getpid(),'nonce':spec['nonce'],'identity':spec['identity'],**proof,
+                       'share_url':getattr(app,'share_url',None),
+                       'access_authentication_enabled':bool(app.auth)}
                 raw=json.dumps(value).encode();self.send_response(200)
                 self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)))
                 self.end_headers();self.wfile.write(raw)
@@ -68,7 +71,8 @@ def main():
     threading.Thread(target=server.serve_forever,daemon=True).start()
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            app.launch(server_name=spec['bind'],server_port=spec['port'],share=False,
+            app.launch(server_name=spec['bind'],server_port=spec['port'],
+                       **gradio_access(spec),
                        inbrowser=False,prevent_thread_lock=True,quiet=True)
         while not stopped.wait(.2):pass
     finally:

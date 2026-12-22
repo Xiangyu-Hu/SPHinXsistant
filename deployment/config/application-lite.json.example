@@ -1,0 +1,32 @@
+{
+  "allow_initial_parent_start": false,
+  "app_checkout": "<private-absolute-production-root>/releases/application-lite-adaptation/app",
+  "app_python": "<existing-native-python-executable>",
+  "application_maintenance": {
+    "enabled": false
+  },
+  "automatic_updates_enabled": false,
+  "bind": "127.0.0.1",
+  "execution_enabled": false,
+  "expert": {
+    "enabled": false,
+    "qa_path": null
+  },
+  "gradio_access": {
+    "auth_file": "<private-absolute-production-root>/private-config/gradio-share-v1.json",
+    "share": true
+  },
+  "health_port": 7864,
+  "lite_checkout": "<private-absolute-production-root>/consumers/lite-c2aedd76096e",
+  "port": 7863,
+  "queries": [
+    {
+      "expected_source_path": "repos/SPHinXsim/docs/installation-windows.md",
+      "query": "What should I do if cl is not found when building SPHinXsim on Windows?"
+    }
+  ],
+  "selector_python": "<existing-native-python-executable>",
+  "selector_timeout_seconds": 600,
+  "state_root": "<private-absolute-production-root>/state",
+  "storage_root": "<private-absolute-production-root>/corpora"
+}

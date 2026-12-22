@@ -1,0 +1,4 @@
+# Existing user-cron schedules only; not an installation command.
+* * * * * /bin/bash '<private-absolute-production-root>/service-lite/operation.sh' recover >/dev/null 2>&1
+@reboot /bin/bash '<private-absolute-production-root>/service-lite/operation.sh' recover >/dev/null 2>&1
+*/15 * * * * /bin/bash '<private-absolute-production-root>/service-lite/operation.sh' update >/dev/null 2>&1

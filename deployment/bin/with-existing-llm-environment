@@ -1,0 +1,18 @@
+#!/bin/bash
+# Reuse the existing legacy private shell-environment source; never copy it.
+set -eu
+umask 077
+if [ "$#" -lt 2 ] || [ ! -r "$1" ]; then
+    printf '%s\n' 'EXISTING_LLM_ENVIRONMENT_REQUIRED' >&2
+    exit 1
+fi
+set -a
+. "$1" >/dev/null 2>&1
+set +x
+set +a
+shift
+if [ -z "${LLM_API_KEY:-}" ]; then
+    printf '%s\n' 'LLM_API_KEY_REQUIRED' >&2
+    exit 1
+fi
+exec "$@"

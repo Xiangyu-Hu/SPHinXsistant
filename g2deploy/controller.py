@@ -1,5 +1,8 @@
 """Controlled restart with downtime. Not a blue/green DeploymentDriver."""
 import hashlib
+import http.cookiejar
+import stat
+import urllib.parse
 import json
 import os
 from pathlib import Path
@@ -19,7 +22,31 @@ APP_FILES=('apps/gradio_app_v1.py','src/grounded_answer_v1.py','src/retrieval_v1
 PACKAGE=Path(__file__).resolve().parent.parent
 CREDENTIAL_NAMES=('LLM_API_KEY','OPENAI_API_KEY')
 
+def gradio_access(spec):
+    """Native Gradio access settings; password bytes never enter launch specs."""
+    access=spec.get('gradio_access') or {}
+    require(isinstance(access,dict),'INVALID_GRADIO_ACCESS_SETTINGS')
+    share=access.get('share',False)
+    require(type(share) is bool,'INVALID_GRADIO_SHARE_SETTING')
+    filename=access.get('auth_file')
+    if not filename:
+        require(not share,'SHARE_REQUIRES_ACCESS_AUTHENTICATION')
+        return {'share':False,'auth':None}
+    path=Path(filename)
+    require(path.is_absolute() and not path.is_symlink(),'INVALID_ACCESS_CREDENTIAL_PATH')
+    info=path.stat()
+    require(stat.S_ISREG(info.st_mode) and info.st_uid==os.getuid()
+            and info.st_mode & 0o077==0,'ACCESS_CREDENTIAL_FILE_NOT_PRIVATE')
+    users=read(path)
+    require(isinstance(users,list) and bool(users)
+            and all(isinstance(pair,list) and len(pair)==2
+                    and all(isinstance(value,str) and bool(value) for value in pair)
+                    and pair[0]==pair[0].strip() for pair in users),
+            'INVALID_ACCESS_CREDENTIAL_FILE')
+    return {'share':share,'auth':[tuple(pair) for pair in users]}
+
 def startup_env(spec):
+    gradio_access(spec)  # Validate access credentials before any old-worker stop.
     env=loading_env(spec)
     env.update(spec['startup_environment'])
     env.update(expert.environment(spec))
@@ -48,13 +75,18 @@ def spec_for(config,corpus,sha,count,queries,identity,selection=None):
     require(config.get('bind','127.0.0.1') in ('127.0.0.1','0.0.0.0'),'UNSUPPORTED_BIND_ADDRESS')
     require(all(type(config[k]) is int and 1024<=config[k]<=65535 for k in ('port','health_port'))
             and config['port']!=config['health_port'],'INVALID_PORTS')
+    # Reuse the Expert snapshot's existing corpus/upstreams input without
+    # attributing any Strict Parent/Registry authority to a Lite Release.
+    expert_selection=({'parent':selection['native']} if selection is not None
+                      and selection.get('status')=='LITE_RELEASE_VERIFIED' else selection)
     return {'worker_protocol':1,'app_checkout':str(project),'app_python':config['app_python'],
             'app_pins':{name:digest(project/name) for name in APP_FILES},
             'runtime_directory':str(Path(config['state_root']).resolve()/'application-runtime'),
+            'gradio_access':config.get('gradio_access'),
             'startup_environment':{name:os.environ[name] for name in ('LLM_BASE_URL','LLM_MODEL','SPHINX_SUBMISSION_CHECKOUT','SPHINX_FEEDBACK_ROOT') if name in os.environ},
             'credential_environment_names':[name for name in CREDENTIAL_NAMES if name in os.environ],
             'corpus_path':str(Path(corpus).resolve()),'corpus_sha256':sha,'record_count':count,
-            'expert':expert.prepare(config,sha,selection),
+            'expert':expert.prepare(config,sha,expert_selection),
             'corpus_metadata':provenance.prepare(config,sha,selection),
             'queries':queries,'identity':identity,'bind':config.get('bind','127.0.0.1'),
             'port':config['port'],'health_port':config['health_port']}
@@ -89,7 +121,7 @@ def same_application(left, right):
                 pass
         return ((source['identity'] if source else spec['app_pins']),
                 spec['app_python'],spec['bind'],spec['port'],spec['health_port'],
-                spec['startup_environment'],spec['credential_environment_names'])
+                spec.get('gradio_access'),spec['startup_environment'],spec['credential_environment_names'])
     return key(left,right)==key(right,left)
 
 
@@ -129,7 +161,20 @@ class RestartController:
                 and (spec.get('worker_protocol',0)==0 or
                      proof.get('application_identity')==spec.get('application_source',{}).get('identity')),
                 'RUNNING_IDENTITY_MISMATCH')
-        with opener.open('http://127.0.0.1:'+str(spec['port'])+'/config',timeout=5) as response:
+        access=gradio_access(spec)
+        web='http://127.0.0.1:'+str(spec['port'])
+        if access['auth']:
+            # Gradio's native cookie login, strictly over the local loopback.
+            opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                       urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            username,password=access['auth'][0]
+            data=urllib.parse.urlencode({'username':username,'password':password}).encode()
+            login=urllib.request.Request(web+'/login',data=data,
+                       headers={'Content-Type':'application/x-www-form-urlencoded'})
+            with opener.open(login,timeout=5) as response:
+                require(json.loads(response.read(65536)).get('success') is True,
+                        'GRADIO_HEALTH_AUTHENTICATION_FAILED')
+        with opener.open(web+'/config',timeout=5) as response:
             config=json.loads(response.read(4*1024*1024))
         require(isinstance(config.get('dependencies'),list) and config.get('app_id')==proof['app_id'],'GRADIO_HEALTH_FAILED')
         return proof
@@ -226,7 +271,9 @@ class RestartController:
             old_spec={**old_spec,'application_source':source_previous}
         from .worker import verify_pins
         verify_pins(spec)  # NO_CHANGE cannot bypass new candidate byte verification.
-        if old_spec['corpus_sha256']==spec['corpus_sha256'] and expert.same_configuration(old_spec,spec) and same_application(old_spec,spec):
+        if (old_spec['corpus_sha256']==spec['corpus_sha256'] and old_spec['identity']==spec['identity']
+                and old_spec.get('corpus_metadata')==spec.get('corpus_metadata')
+                and expert.same_configuration(old_spec,spec) and same_application(old_spec,spec)):
             return {'status':'NO_CHANGE','identity':old_spec['identity'],'restart':False}
         # Both new and rollback startup configurations must work before stopping the service.
         startup_env(spec);startup_env(old_spec)

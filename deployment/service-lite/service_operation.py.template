@@ -1,0 +1,171 @@
+"""External cron adapter: existing Lite metadata read and Application CLI only.
+
+This file is outside both source trees. No construction, model calls, writes to
+GitHub, extra controller, or background supervisor is provided here.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import sys
+from datetime import datetime, timezone
+
+ROOT = Path('<private-absolute-production-root>')
+APP = ROOT / 'releases/application-lite-adaptation/app'
+LITE = ROOT / 'consumers/lite-c2aedd76096e'
+CONTROL = ROOT / 'service-lite'
+CONFIG = ROOT / 'config/application-lite.json'
+PY = '<existing-native-python-executable>'
+MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b'
+BASE_URL = 'https://integrate.api.nvidia.com/v1'
+sys.path.insert(0, str(APP))
+from g2deploy import cli
+from g2deploy.common import read, atomic, lock, require, command, Blocked
+from g2deploy.controller import RestartController, runtime_env
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def settings():
+    value = read(CONFIG)
+    value['_config_path'] = str(CONFIG)
+    return value
+
+
+def default_environment():
+    require(read(CONTROL / 'default-model.json') == {'LLM_MODEL': MODEL},
+            'DEFAULT_MODEL_CONFIGURATION_CHANGED')
+    require(os.environ.get('LLM_BASE_URL') == BASE_URL, 'EXISTING_BASE_URL_CHANGED')
+    # Executed AFTER the existing private loader. The shared credential file,
+    # API key, Base URL and Advanced Settings are not modified.
+    os.environ['LLM_MODEL'] = MODEL
+    os.environ['SPHINX_FEEDBACK_ROOT'] = str(ROOT / 'feedback')
+
+
+def lineage():
+    names = []
+    pid = os.getppid()
+    for _ in range(12):
+        if pid <= 1:
+            break
+        try:
+            folder = Path('/proc') / str(pid)
+            names.append((folder / 'comm').read_text().strip())
+            pid = int((folder / 'stat').read_text().rsplit(')', 1)[1].split()[1])
+        except (OSError, ValueError):
+            break
+    return names
+
+
+def latest_metadata():
+    # Same native, isolated ReleaseConsumer.latest used at Task 13.3 handoff.
+    # Only release.json is downloaded; never the corpus/package on this path.
+    code = """import json,os,sys
+sys.path.insert(0,sys.argv[1])
+from src.lite_update_manager import ReleaseConsumer,readonly_transport
+try:
+ s=ReleaseConsumer(readonly_transport(os.environ.get('GITHUB_READ_TOKEN'))).latest()
+ print(json.dumps({'release':s.descriptor,'native':s.envelope['native']}))
+except Exception:
+ print(json.dumps({'reason':'LITE_METADATA_DISCOVERY_FAILED'}));raise SystemExit(1)
+"""
+    env = runtime_env()
+    env.pop('PYTHONPATH', None)
+    if os.environ.get('GITHUB_READ_TOKEN'):
+        env['GITHUB_READ_TOKEN'] = os.environ['GITHUB_READ_TOKEN']
+    return command([PY, '-s', '-B', '-c', code, str(LITE)],
+                   env=env, timeout=600, cwd=LITE)
+
+
+def identity(selection):
+    release, native = selection['release'], selection['native']
+    return {'kind': 'LITE_RELEASE', 'repository': 'Xiangyu-Hu/SPHinXsistant',
+            'release_id': release['id'], 'tag': release['tag'],
+            'envelope_sha256': release['envelope_sha256'],
+            'native_version_id': native['version_id'],
+            'corpus_sha256': native['corpus_sha256']}
+
+
+def accepted_selection(spec):
+    for path in sorted((ROOT / 'state').glob('pull-*/application-staging.json')):
+        if path.is_symlink():
+            continue
+        try:
+            saved = read(path)
+        except (OSError, ValueError):
+            continue
+        if saved.get('spec', {}).get('identity') == spec['identity']:
+            return saved['selection']
+    raise Blocked('SAVED_VERIFIED_SELECTION_NOT_FOUND')
+
+
+def summary(proof):
+    return {name: proof[name] for name in ('pid', 'identity', 'records',
+            'corpus_sha256', 'complete_records_equal', 'callbacks_share_assistant',
+            'retriever_class', 'expert', 'llm_calls')}
+
+
+def update(config):
+    # Both update and recovery enter through operation.sh's one shared flock.
+    # cli.execute still holds its own existing Controller transaction lock.
+    require(config.get('automatic_updates_enabled') is True, 'AUTOMATIC_EXECUTION_DISABLED')
+    recovery = cli.execute(config, 'recover')
+    selected = latest_metadata()
+    with lock(ROOT / 'state'):
+        controller = RestartController(ROOT / 'state')
+        state = controller.load()
+        spec = read(state['active']['spec_file'])
+        proof = controller.health(state['active'])
+        if identity(selected) == spec['identity']:
+            accepted = accepted_selection(spec)
+            require(selected['release'] == accepted['release']
+                    and selected['native'] == accepted['native'],
+                    'CONFLICTING_RELEASE_METADATA')
+            return {'status': 'NO_CHANGE', 'restart': False,
+                    'corpus_package_downloads': 0, 'identity': spec['identity'],
+                    'recovery': recovery, 'application': summary(proof)}
+        if spec['startup_environment'].get('SPHINX_SUBMISSION_CHECKOUT'):
+            os.environ['SPHINX_SUBMISSION_CHECKOUT'] = spec['startup_environment']['SPHINX_SUBMISSION_CHECKOUT']
+        else:
+            os.environ.pop('SPHINX_SUBMISSION_CHECKOUT', None)
+    # Changed identity: the existing CLI alone discovers, downloads, verifies,
+    # stages, rechecks, and activates/rolls back. No alternate update logic.
+    result = cli.execute(config, 'update')
+    result['application'] = summary(cli.execute(config, 'status')['proof'])
+    return result
+
+
+def run(operation):
+    require(operation in ('recover', 'update'), 'UNSUPPORTED_SERVICE_OPERATION')
+    ancestors = lineage()
+    record = {'operation': operation, 'started_at': now(),
+              'boot_id': Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
+              'launched_by_cron': any(n.lower() in ('cron', 'crond') for n in ancestors),
+              'launcher_ancestors': ancestors, 'model_requests': 0}
+    atomic(CONTROL / ('started-' + operation + '.json'), record)
+    code = 0
+    try:
+        default_environment()
+        config = settings()
+        result = cli.execute(config, 'recover') if operation == 'recover' else update(config)
+        record['result'] = result
+        if result.get('status') == 'ACTIVATION_FAILED_ROLLBACK_VERIFIED':
+            code = 1
+    except Exception as error:
+        reason = str(error) if isinstance(error, Blocked) else 'SERVICE_OPERATION_FAILED'
+        if not re.fullmatch(r'[A-Z][A-Z0-9_]{0,99}', reason):
+            reason = 'SERVICE_OPERATION_FAILED'
+        record['result'] = {'status': 'BLOCKED', 'reason': reason,
+                            'exception_type': type(error).__name__}
+        code = 1
+    record.update(finished_at=now(), exit_code=code)
+    # Fixed-size latest receipts, no append-only process/exception log growth.
+    atomic(CONTROL / ('last-' + operation + '.json'), record)
+    print(json.dumps(record, sort_keys=True))
+    return code
+
+
+if __name__ == '__main__':
+    raise SystemExit(run(sys.argv[1]))

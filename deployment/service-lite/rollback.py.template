@@ -1,0 +1,64 @@
+"""Operator-only pause, or optional G0 restore through the existing Controller."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path('<private-absolute-production-root>')
+CONTROL = ROOT / 'service-lite'
+CONFIG = ROOT / 'config/application-lite.json'
+APP = ROOT / 'releases/application-lite-adaptation/app'
+sys.path.insert(0, str(APP))
+sys.path.insert(0, str(CONTROL))
+from g2deploy.common import read, atomic, lock, require
+from g2deploy.controller import RestartController
+from service_operation import default_environment, summary
+
+
+def main(mode):
+    os.umask(0o077)
+    require(mode in ('pause', 'restore-g0'), 'UNSUPPORTED_ROLLBACK_OPERATION')
+    with (CONTROL / 'operation.lock').open('a') as guard:
+        # Never kill an in-flight update or reset its Controller state.
+        fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        table = subprocess.run(['/usr/bin/crontab', '-l'], capture_output=True, text=True, timeout=15)
+        require(table.returncode == 0, 'USER_CRONTAB_UNAVAILABLE')
+        update_line = '*/15 * * * * /bin/bash ' + str(CONTROL / 'operation.sh') + ' update >/dev/null 2>&1'
+        new_table = ''.join(line for line in table.stdout.splitlines(keepends=True)
+                            if line.rstrip('\r\n') != update_line)
+        changed = subprocess.run(['/usr/bin/crontab', '-'], input=new_table,
+                                 capture_output=True, text=True, timeout=15)
+        require(changed.returncode == 0, 'CRONTAB_UPDATE_FAILED')
+        require(subprocess.run(['/usr/bin/crontab', '-l'], capture_output=True, text=True,
+                               timeout=15).stdout == new_table, 'CRONTAB_READBACK_FAILED')
+        with lock(ROOT / 'state'):
+            config = read(CONFIG)
+            atomic(CONFIG, {**config, 'automatic_updates_enabled': False})
+            controller = RestartController(ROOT / 'state')
+            result = {'status': 'AUTOMATIC_UPDATES_PAUSED_RECOVERY_CRON_RETAINED',
+                      'automatic_updates_enabled': False, 'model_requests': 0}
+            if mode == 'restore-g0':
+                default_environment()
+                path = ROOT / '<private-relative-g0-spec-path>'
+                saved = read(path)
+                require(saved['identity']['kind'] == 'VERIFIED_INITIAL_PARENT'
+                        and saved['record_count'] == 11637, 'SAVED_G0_SPEC_CHANGED')
+                # Preserve the original saved G0 spec. Only the activation copy
+                # receives the now working non-secret model default.
+                env = {**saved['startup_environment'], 'LLM_MODEL': os.environ['LLM_MODEL']}
+                result['activation'] = controller.activate({**saved, 'startup_environment': env})
+            state = controller.load()
+            result['application'] = summary(controller.health(state['active']))
+            atomic(CONTROL / 'last-operator-rollback.json', result)
+            print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == '__main__':
+    try:
+        main(sys.argv[1])
+    except Exception as error:
+        print(json.dumps({'status': 'ROLLBACK_STOPPED_PRESERVE_STATE',
+                          'exception_type': type(error).__name__, 'automatic_retry': False}))
+        raise SystemExit(1) from None
