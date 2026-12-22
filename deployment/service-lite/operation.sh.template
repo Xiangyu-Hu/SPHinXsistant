@@ -1,0 +1,26 @@
+#!/bin/bash
+# External user-cron entry; never call the old failed long-running supervisor.
+set -euo pipefail
+set +x
+umask 077
+root='<private-absolute-production-root>'
+control=$root/service-lite
+old=$root/releases/d1-3fed49bc4b99
+py='<existing-native-python-executable>'
+case "${1:-}" in recover|update) operation=$1;; *) exit 2;; esac
+exec 9>"$control/operation.lock"
+/usr/bin/flock -n 9 || exit 0
+unset PYTHONPATH PYTHONHOME PYTHONSTARTUP LD_PRELOAD
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+export SPHINX_FEEDBACK_ROOT=$root/feedback
+cd "$root/releases/application-lite-adaptation/app"
+if [ "$operation" = update ]; then
+  exec "$old/bin/with-existing-reader-environment" \
+    '<existing-private-github-read-token-file>' "$py" \
+    "$old/bin/with-existing-llm-environment" \
+    '<existing-private-nvidia-environment-file>' \
+    "$py" -s -B "$control/service_operation.py" update
+fi
+exec "$old/bin/with-existing-llm-environment" \
+  '<existing-private-nvidia-environment-file>' \
+  "$py" -s -B "$control/service_operation.py" recover

@@ -8,13 +8,18 @@ from pathlib import Path
 def prepare(config, sha, selection):
     if selection is None:
         return None
-    require(selection['parent']['corpus_sha256'] == sha, 'SELECTION_CORPUS_MISMATCH')
-    value = {'corpus_sha256': sha, 'upstreams': selection['parent']['upstreams']}
+    lite = selection.get('status') == 'LITE_RELEASE_VERIFIED'
+    selected = selection['native'] if lite else selection['parent']
+    require(selected['corpus_sha256'] == sha, 'SELECTION_CORPUS_MISMATCH')
+    value = {'corpus_sha256': sha, 'upstreams': selected['upstreams']}
     if selection.get('construction') is not None:
         value['construction'] = selection['construction']
-    value['selection'] = {'parent_id': selection['parent']['node_id'],
-                          'generation': selection['generation'],
-                          'state_sha': selection['state_sha']}
+    # parent_id is the existing generic selected-corpus identifier. Lite has no
+    # Strict Registry generation or state SHA; full Release identity is retained
+    # separately in the launch identity and original selection evidence.
+    value['selection'] = ({'parent_id': selected['version_id']} if lite else
+                          {'parent_id': selected['node_id'], 'generation': selection['generation'],
+                           'state_sha': selection['state_sha']})
     return _snapshot(Path(config['state_root']).resolve()/'expert-assets', value)
 
 

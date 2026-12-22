@@ -1,0 +1,296 @@
+"""Bounded Task14.2 operator deployment/readback; existing Controller and locks."""
+import fcntl, getpass, hashlib, http.cookiejar, importlib, json, os, re, secrets
+import stat, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
+from datetime import datetime, timezone
+
+ROOT=Path('<private-absolute-production-root>')
+APP=ROOT/'releases/application-lite-adaptation/app'
+CONFIG=ROOT/'config/application-lite.json'
+SERVICE=ROOT/'service-lite'
+HERE=ROOT/'service-share-task14-2'
+AUTH=ROOT/'private-config/gradio-share-v1.json'
+G0=ROOT/'<private-relative-g0-spec-path>'
+MODEL='nvidia/nemotron-3.5-super-vl-120b-a12b'
+BASE='https://integrate.api.nvidia.com/v1'
+FILES=('g2deploy/controller.py','g2deploy/worker.py')
+sys.path.insert(0,str(APP))
+from g2deploy.common import atomic, read, require, digest, lock, Blocked
+from g2deploy import controller as module
+
+
+def now():return datetime.now(timezone.utc).isoformat()
+
+def bytes_atomic(path,raw,mode=0o600):
+    fd,name=tempfile.mkstemp(prefix='.'+path.name+'-',dir=path.parent)
+    try:
+        os.fchmod(fd,mode)
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(raw);stream.flush();os.fsync(stream.fileno())
+        os.replace(name,path)
+        directory=os.open(path.parent,os.O_DIRECTORY)
+        try:os.fsync(directory)
+        finally:os.close(directory)
+    finally:
+        if os.path.exists(name):os.unlink(name)
+
+
+def private_new(path,raw):
+    fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb') as stream:
+        stream.write(raw);stream.flush();os.fsync(stream.fileno())
+
+
+def reload_modules():
+    global module
+    importlib.invalidate_caches();module=importlib.reload(module)
+    import g2deploy.worker as worker
+    importlib.reload(worker)
+
+
+def service_snapshot():
+    table=subprocess.run(['/usr/bin/crontab','-l'],capture_output=True,timeout=15)
+    require(table.returncode==0,'EXISTING_SERVICE_CRON_UNAVAILABLE')
+    return {'cron_sha256':hashlib.sha256(table.stdout).hexdigest(),
+            'service_files':{n:digest(SERVICE/n) for n in ('operation.sh','service_operation.py','default-model.json')},
+            'g0_spec_sha256':digest(G0)}
+
+
+def settings():
+    config=read(CONFIG)
+    require(config['app_checkout']==str(APP) and config['state_root']==str(ROOT/'state')
+            and config['storage_root']==str(ROOT/'corpora') and config['port']==7863
+            and config['health_port']==7864 and config['bind']=='127.0.0.1','RUNTIME_BINDING_CHANGED')
+    require(config['execution_enabled'] is True and config['automatic_updates_enabled'] is True
+            and config['allow_initial_parent_start'] is False
+            and config['application_maintenance']['enabled'] is False,'SERVICE_FLAGS_CHANGED')
+    require(read(SERVICE/'default-model.json')=={'LLM_MODEL':MODEL},'PERSISTENT_MODEL_CHANGED')
+    require(os.environ.get('LLM_BASE_URL')==BASE and bool(os.environ.get('LLM_API_KEY')),'EXISTING_LLM_LOADER_UNAVAILABLE')
+    os.environ['LLM_MODEL']=MODEL
+    os.environ['SPHINX_FEEDBACK_ROOT']=str(ROOT/'feedback')
+    return config
+
+
+def live_llm(spec,pid):
+    env={}
+    for item in Path('/proc/'+str(pid)+'/environ').read_bytes().split(b'\0'):
+        key,sep,value=item.partition(b'=')
+        if sep and key in (b'LLM_MODEL',b'LLM_BASE_URL',b'LLM_API_KEY',b'SPHINX_FEEDBACK_ROOT'):
+            env[key.decode()]=value.decode()
+    require(env.get('LLM_MODEL')==MODEL and env.get('LLM_BASE_URL')==BASE
+            and env.get('LLM_API_KEY')==os.environ['LLM_API_KEY']
+            and env.get('SPHINX_FEEDBACK_ROOT')==str(ROOT/'feedback'),'LIVE_LLM_CONFIGURATION_MISMATCH')
+    require(spec['startup_environment'].get('LLM_MODEL')==MODEL
+            and spec['startup_environment'].get('LLM_BASE_URL')==BASE
+            and spec['startup_environment'].get('SPHINX_FEEDBACK_ROOT')==str(ROOT/'feedback'),
+            'SAVED_LLM_OR_FEEDBACK_CONFIGURATION_MISMATCH')
+    return {'secure_existing_loader':'REUSED','persistent_model':MODEL,'base_url':BASE,
+            'live_and_saved_defaults_match':True,'server_key_available':True,'key_value_disclosed':False,
+            'external_model_requests':0,'tester_api_key_required':False,'tester_model_selection_required':False}
+
+
+def public_access(url,spec,proof):
+    parsed=urllib.parse.urlsplit(url)
+    require(parsed.scheme=='https' and parsed.hostname and parsed.hostname.endswith('.gradio.live')
+            and parsed.username is None and parsed.password is None and not parsed.query
+            and parsed.path in ('','/'),'UNEXPECTED_SHARE_URL')
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*args,**kwargs):return None
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),
+                 urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    user,password=module.gradio_access(spec)['auth'][0]
+    def no_secret(raw):
+        require(os.environ['LLM_API_KEY'].encode() not in raw and password.encode() not in raw,
+                'PRIVATE_VALUE_IN_PUBLIC_RESPONSE')
+    with opener.open(url.rstrip('/')+'/',timeout=20) as response:
+        page=response.read(4*1024*1024);no_secret(page)
+    try:
+        with opener.open(url.rstrip('/')+'/config',timeout=20) as response:
+            response.read(1024)
+        raise Blocked('PUBLIC_CONFIG_ACCEPTED_WITHOUT_LOGIN')
+    except urllib.error.HTTPError as error:
+        require(error.code==401,'PUBLIC_LOGIN_GATE_NOT_CONFIRMED')
+    data=urllib.parse.urlencode({'username':user,'password':password}).encode()
+    request=urllib.request.Request(url.rstrip('/')+'/login',data=data,
+                    headers={'Content-Type':'application/x-www-form-urlencoded'})
+    with opener.open(request,timeout=20) as response:
+        raw=response.read(65536);no_secret(raw)
+        require(json.loads(raw).get('success') is True,'PUBLIC_LOGIN_FAILED')
+    with opener.open(url.rstrip('/')+'/config',timeout=20) as response:
+        raw=response.read(4*1024*1024);no_secret(raw);config=json.loads(raw)
+    require(config.get('app_id')==proof['app_id'] and isinstance(config.get('dependencies'),list),
+            'PUBLIC_APPLICATION_ID_MISMATCH')
+    components=config.get('components',[])
+    defaults=[x.get('props',{}).get('value') for x in components if x.get('props',{}).get('label')=='Model']
+    require(defaults and all(x==MODEL for x in defaults),'PUBLIC_MODEL_DEFAULT_MISMATCH')
+    return {'https_share_url':url,'unauthenticated_config':'DENIED_401',
+            'authenticated_config':'PASS','application_id_match':True,'model_default_match':True,
+            'server_api_key_and_access_password_in_public_responses':False,'model_requests':0}
+
+
+def report(public=True):
+    config=settings();ctl=module.RestartController(ROOT/'state');state=ctl.load()
+    spec=read(state['active']['spec_file']);proof=ctl.health(state['active'])
+    require(config.get('gradio_access')==spec.get('gradio_access')=={'share':True,'auth_file':str(AUTH)},
+            'PERSISTENT_SHARE_SETTINGS_MISMATCH')
+    require(proof.get('access_authentication_enabled') is True,'LIVE_AUTH_NOT_ENABLED')
+    llm=live_llm(spec,proof['pid'])
+    require(proof['identity']['kind']=='LITE_RELEASE' and proof['identity']['repository']=='Xiangyu-Hu/SPHinXsistant'
+            and proof['complete_records_equal'] is True and proof['callbacks_share_assistant'] is True,
+            'LIVE_APPLICATION_BINDING_MISMATCH')
+    baseline=read(HERE/'baseline.json')
+    require(service_snapshot()==baseline['service'],'EXISTING_PERSISTENCE_OR_G0_CHANGED')
+    require({k:v for k,v in config.items() if k!='gradio_access'}==baseline['config'],
+            'UNRELATED_CONFIGURATION_CHANGED')
+    url=proof.get('share_url')
+    result={'status':'TASK14_2_LOCAL_APPLICATION_HEALTHY_PUBLIC_ACCEPTANCE_PENDING',
+        'observed_at':now(),'application':{k:proof[k] for k in ('pid','identity','records','corpus_sha256',
+                    'complete_records_equal','callbacks_share_assistant','retriever_class','retrieval','expert')},
+        'share_url':url,'llm':llm,'automatic_corpus_updates':True,'task13_4_cron_and_service_files':'UNCHANGED',
+        'g0_rollback_spec':'PRESERVED','feedback_root':str(ROOT/'feedback'),
+        'submission':'PENDING_WRITE_AUTHENTICATION_AND_CONFIGURATION; NOT_TOUCHED',
+        'persistent_share_settings':'MATCH_CONFIG_AND_ACTIVE_SPEC; inherited by spec_for and saved-spec recovery',
+        'future_corpus_activation_and_forced_recovery':'NOT_EXECUTED',
+        'share_url_lifetime':'Temporary; may change after worker restart',
+        'model_requests':0,'github_writes':0}
+    if public and url:
+        result['public_access']=public_access(url,spec,proof)
+        result['status']='TASK14_2_AUTHENTICATED_SHARE_TECHNICAL_ACCEPTANCE_PASS'
+    elif not url:result['public_pending_reason']='SHARE_URL_NOT_YET_AVAILABLE'
+    return result
+
+
+def configure():
+    require(not (HERE/'baseline.json').exists(),'CONFIGURATION_ALREADY_ATTEMPTED_USE_READBACK')
+    manifest=read(HERE/'source-identities.json')['files']
+    config=settings();require('gradio_access' not in config,'EXISTING_ACCESS_SETTINGS_PRESERVED')
+    require(not AUTH.exists() and not AUTH.is_symlink(),'EXISTING_ACCESS_CREDENTIAL_PRESERVED')
+    # Both login fields are hidden at the operator's terminal and never logged.
+    username=getpass.getpass('Choose Share login username (hidden): ')
+    password=getpass.getpass('Choose Share login password (at least 12 characters; hidden): ')
+    confirmation=getpass.getpass('Repeat Share login password (hidden): ')
+    require(bool(username) and username==username.strip() and len(password)>=12
+            and secrets.compare_digest(password,confirmation),'ACCESS_INPUT_INVALID_NO_CHANGES')
+    with (SERVICE/'operation.lock').open('a') as guard:
+        fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        with lock(ROOT/'state'):
+            require(settings()==config,'CONFIGURATION_CHANGED_BEFORE_SETUP')
+            ctl=module.RestartController(ROOT/'state');before=ctl.load()
+            original=read(before['active']['spec_file']);proof=ctl.health(before['active'])
+            require(original.get('gradio_access') is None,'EXISTING_ACTIVE_ACCESS_PRESERVED')
+            live_llm(original,proof['pid'])
+            require(original['identity']['kind']=='LITE_RELEASE','ACTIVE_LITE_REQUIRED')
+            for name in FILES:
+                require(digest(APP/name)==manifest[name]['original_sha256'],'APPLICATION_SOURCE_CHANGED')
+                require(digest(HERE/'payload'/name)==manifest[name]['proposed_sha256'],'PATCH_PAYLOAD_CHANGED')
+            baseline={'config':config,'service':service_snapshot(),'identity':original['identity'],
+                      'records':proof['records'],'corpus_sha256':proof['corpus_sha256']}
+            atomic(HERE/'baseline.json',baseline)
+            atomic(HERE/'active-spec.before.json',original);atomic(HERE/'controller.before.json',before)
+            backup=HERE/'backups';backup.mkdir(mode=0o700)
+            for name in FILES:
+                private_new(backup/Path(name).name,(APP/name).read_bytes())
+            private_new(HERE/'application-lite.before.json',CONFIG.read_bytes())
+            if not AUTH.parent.exists():AUTH.parent.mkdir(mode=0o700)
+            require(AUTH.parent.is_dir() and not AUTH.parent.is_symlink()
+                    and AUTH.parent.stat().st_uid==os.getuid()
+                    and AUTH.parent.stat().st_mode & 0o077==0,'PRIVATE_ACCESS_DIRECTORY_REQUIRED')
+            private_new(AUTH,(json.dumps([[username,password]])+'\n').encode())
+            del password,confirmation,username
+            try:
+                for name in FILES:
+                    mode=stat.S_IMODE((APP/name).stat().st_mode)
+                    bytes_atomic(APP/name,(HERE/'payload'/name).read_bytes(),mode)
+                reload_modules()
+                access={'share':True,'auth_file':str(AUTH)}
+                updated={**config,'gradio_access':access}
+                requested={**original,'gradio_access':access}
+                module.startup_env(requested)
+                atomic(CONFIG,updated)
+                ctl=module.RestartController(ROOT/'state')
+                activation=ctl.activate(requested)
+                atomic(HERE/'activation.json',activation)
+                require(activation['status']=='ACTIVATED_VERIFIED','SHARE_ACTIVATION_NOT_VERIFIED')
+                current=ctl.load();live=ctl.health(current['active'])
+                require(live['identity']==original['identity'] and live['records']==baseline['records']
+                        and live['corpus_sha256']==baseline['corpus_sha256'],'ACTIVATION_CORPUS_CHANGED')
+            except BaseException:
+                # Controller performs its existing rollback. Restore source/config
+                # only after independently observing the old access-free service.
+                try:
+                    safe=module.RestartController(ROOT/'state');saved=safe.load()
+                    saved_spec=read(saved['active']['spec_file']);safe.health(saved['active'])
+                    if saved_spec.get('gradio_access') is None and saved_spec['identity']==original['identity']:
+                        bytes_atomic(CONFIG,(HERE/'application-lite.before.json').read_bytes())
+                        for name in FILES:
+                            mode=stat.S_IMODE((APP/name).stat().st_mode)
+                            bytes_atomic(APP/name,(backup/Path(name).name).read_bytes(),mode)
+                        reload_modules();module.RestartController(ROOT/'state').health(saved['active'])
+                        atomic(HERE/'rollback-result.json',{'status':'PREVIOUS_LOCAL_SERVICE_RESTORED_VERIFIED'})
+                except Exception:pass
+                raise
+        # Share setup happens asynchronously relative to the local health server.
+        # A temporary tunnel outage must not undo healthy corpus activation.
+        deadline=time.monotonic()+120
+        while time.monotonic()<deadline:
+            current=module.RestartController(ROOT/'state');saved=current.load()
+            if current.health(saved['active']).get('share_url'):break
+            time.sleep(3)
+        return report()
+
+
+def rollback():
+    """Explicit operator rollback of Share only; corpus and cron remain current."""
+    with (SERVICE/'operation.lock').open('a') as guard:
+        fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        with lock(ROOT/'state'):
+            config=settings();baseline=read(HERE/'baseline.json')
+            require(service_snapshot()==baseline['service'],'PERSISTENCE_CHANGED_PRESERVE_STATE')
+            ctl=module.RestartController(ROOT/'state');state=ctl.load()
+            active=read(state['active']['spec_file']);ctl.health(state['active'])
+            requested={**active,'gradio_access':None}
+            # Keep current (possibly newer) corpus; do not restore an older Parent.
+            result=ctl.activate(requested)
+            require(result['status'] in ('ACTIVATED_VERIFIED','NO_CHANGE'),'SHARE_ROLLBACK_NOT_VERIFIED')
+            atomic(CONFIG,{k:v for k,v in config.items() if k!='gradio_access'})
+            proof=ctl.health(ctl.load()['active'])
+            output={'status':'TASK14_2_SHARE_DISABLED_LOCAL_SERVICE_VERIFIED',
+                    'application':{k:proof[k] for k in ('pid','identity','records','corpus_sha256')},
+                    'automatic_updates_enabled':True,'source':'compatible two-file patch retained',
+                    'private_access_file':'PRESERVED_NOT_OVERWRITTEN','model_requests':0}
+            atomic(HERE/'rollback-result.json',output);return output
+
+
+def main():
+    os.umask(0o077)
+    require(HERE.is_dir() and not HERE.is_symlink(),'TASK14_2_DELIVERY_REQUIRED')
+    mode=sys.argv[1]
+    require(mode in ('configure','readback','rollback'),'UNSUPPORTED_OPERATION')
+    if mode=='configure':result=configure()
+    elif mode=='rollback':result=rollback()
+    else:
+        with (SERVICE/'operation.lock').open('a') as guard:
+            fcntl.flock(guard,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            with lock(ROOT/'state'):result=report()
+    atomic(HERE/('last-'+mode+'.json'),result)
+    print(json.dumps(result,sort_keys=True));return 0
+
+if __name__=='__main__':
+    try:raise SystemExit(main())
+    except Exception as error:
+        reason=str(error) if isinstance(error,Blocked) else 'TASK14_2_OPERATION_FAILED'
+        if not re.fullmatch('[A-Z][A-Z0-9_]{0,99}',reason):reason='TASK14_2_OPERATION_FAILED'
+        result={'status':'TASK14_2_PENDING_OR_BLOCKED_PRESERVE_STATE','reason':reason,
+                'exception_type':type(error).__name__,'model_requests':0,'automatic_retry':False,
+                'remote_evidence':str(HERE),'submission':'NOT_TOUCHED'}
+        # Report any healthy core service separately from a public tunnel failure.
+        try:
+            ctl=module.RestartController(ROOT/'state');state=ctl.load();proof=ctl.health(state['active'])
+            result['local_application']={k:proof[k] for k in ('pid','identity','records','corpus_sha256')}
+            result['share_url']=proof.get('share_url')
+            result['access_authentication_enabled']=proof.get('access_authentication_enabled',False)
+            result['service_state']='RUNNING_VERIFIED'
+        except Exception:result['service_state']='READBACK_REQUIRED_PRESERVE_STATE'
+        try:atomic(HERE/'last-failure.json',result)
+        except Exception:pass
+        print(json.dumps(result,sort_keys=True));raise SystemExit(1) from None
